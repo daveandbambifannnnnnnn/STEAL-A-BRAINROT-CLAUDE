@@ -1,0 +1,3740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Steal a Brainrot</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka+One&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            overflow: hidden;
+            font-family: 'Fredoka One', cursive;
+            background: #1a1a2e;
+        }
+        
+        #gameCanvas {
+            display: block;
+        }
+        
+        #ui {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+        
+        .ui-panel {
+            pointer-events: auto;
+            background: linear-gradient(135deg, rgba(30,30,50,0.95), rgba(50,30,70,0.9));
+            border: 3px solid #ff6b9d;
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 0 20px rgba(255,107,157,0.5), inset 0 0 30px rgba(255,255,255,0.1);
+        }
+        
+        #stats {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #fff;
+            min-width: 280px;
+        }
+        
+        #stats h2 {
+            font-family: 'Bangers', cursive;
+            font-size: 28px;
+            color: #ffeb3b;
+            text-shadow: 2px 2px 0 #ff6b9d, 4px 4px 0 rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+        }
+        
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            font-size: 16px;
+        }
+        
+        .stat-label {
+            color: #aaa;
+        }
+        
+        .stat-value {
+            color: #4eff4e;
+            font-weight: bold;
+        }
+        
+        .stat-value.cash {
+            color: #ffeb3b;
+            font-size: 24px;
+            text-shadow: 0 0 10px rgba(255,235,59,0.5);
+        }
+        
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            color: #fff;
+            font-size: 14px;
+        }
+        
+        #controls h3 {
+            color: #ff6b9d;
+            margin-bottom: 8px;
+        }
+        
+        .key {
+            display: inline-block;
+            background: linear-gradient(180deg, #555, #333);
+            border: 2px solid #777;
+            border-radius: 5px;
+            padding: 3px 8px;
+            margin: 2px;
+            font-size: 12px;
+            box-shadow: 0 3px 0 #222;
+        }
+        
+        #shieldBtn {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: linear-gradient(180deg, #4a90d9, #2d5a87);
+            border: 3px solid #6bb3ff;
+            border-radius: 50%;
+            width: 80px;
+            height: 80px;
+            color: white;
+            font-family: 'Fredoka One', cursive;
+            font-size: 14px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #1a3a5c, 0 0 20px rgba(107,179,255,0.5);
+            transition: all 0.1s;
+            pointer-events: auto;
+        }
+        
+        #shieldBtn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 #1a3a5c, 0 0 30px rgba(107,179,255,0.7);
+        }
+        
+        #shieldBtn:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #1a3a5c;
+        }
+        
+        #shieldBtn:disabled {
+            background: linear-gradient(180deg, #666, #444);
+            border-color: #888;
+            cursor: not-allowed;
+        }
+        
+        #shieldBtn.active {
+            background: linear-gradient(180deg, #4ad94a, #2d872d);
+            border-color: #6bff6b;
+            animation: pulse 0.5s infinite alternate;
+        }
+        
+        @keyframes pulse {
+            from { box-shadow: 0 5px 0 #1a5c1a, 0 0 20px rgba(107,255,107,0.5); }
+            to { box-shadow: 0 5px 0 #1a5c1a, 0 0 40px rgba(107,255,107,0.8); }
+        }
+        
+        #messages {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 300px;
+            max-height: 200px;
+            overflow-y: auto;
+            color: #fff;
+            font-size: 13px;
+        }
+        
+        .message {
+            padding: 8px;
+            margin-bottom: 5px;
+            background: rgba(0,0,0,0.5);
+            border-radius: 8px;
+            border-left: 4px solid #ff6b9d;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        .message.steal { border-left-color: #ff4444; }
+        .message.buy { border-left-color: #4eff4e; }
+        .message.place { border-left-color: #4a90d9; }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        #holding {
+            position: absolute;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            color: #fff;
+        }
+        
+        #holding.hidden { display: none; }
+        
+        .holding-label {
+            font-size: 14px;
+            color: #aaa;
+            margin-bottom: 5px;
+        }
+        
+        .holding-name {
+            font-size: 20px;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, rgba(255,107,157,0.8), rgba(157,107,255,0.8));
+            border-radius: 10px;
+            border: 2px solid #fff;
+        }
+        
+        #tutorial {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: #fff;
+            max-width: 500px;
+        }
+        
+        #tutorial.hidden { display: none; }
+        
+        #tutorial h1 {
+            font-family: 'Bangers', cursive;
+            font-size: 48px;
+            color: #ffeb3b;
+            text-shadow: 3px 3px 0 #ff6b9d, 6px 6px 0 rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+        }
+        
+        #tutorial p {
+            font-size: 18px;
+            margin: 10px 0;
+            line-height: 1.6;
+        }
+        
+        #startBtn {
+            margin-top: 30px;
+            padding: 15px 50px;
+            font-family: 'Bangers', cursive;
+            font-size: 28px;
+            background: linear-gradient(180deg, #ff6b9d, #d94a7a);
+            border: 4px solid #ffb3cc;
+            border-radius: 15px;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #a33359;
+            transition: all 0.1s;
+            pointer-events: auto;
+        }
+        
+        #startBtn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 9px 0 #a33359;
+        }
+        
+        #interaction {
+            position: absolute;
+            bottom: 200px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            padding: 10px 25px;
+            background: rgba(0,0,0,0.8);
+            border: 2px solid #ffeb3b;
+            border-radius: 10px;
+            color: #ffeb3b;
+            font-size: 16px;
+        }
+        
+        #interaction.hidden { display: none; }
+        
+        .rarity-common { color: #aaaaaa; }
+        .rarity-rare { color: #4a90d9; }
+        .rarity-epic { color: #9d4ad9; }
+        .rarity-legendary { color: #ffa500; }
+        .rarity-mythic { color: #ff4a90; }
+        .rarity-secret { color: #00ffff; }
+        .rarity-og { color: #ffeb3b; text-shadow: 0 0 10px #ffeb3b; }
+        
+        #unitPreview {
+            position: absolute;
+            top: 50%;
+            right: 340px;
+            transform: translateY(-50%);
+            text-align: center;
+            min-width: 200px;
+        }
+        
+        #unitPreview.hidden { display: none; }
+        
+        #unitPreview h3 {
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+        
+        .preview-stat {
+            font-size: 14px;
+            margin: 5px 0;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.3);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #ff6b9d;
+            border-radius: 4px;
+        }
+        
+        #lockHint {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.85);
+            color: #ffeb3b;
+            padding: 20px 40px;
+            border-radius: 15px;
+            font-size: 20px;
+            border: 3px solid #ff6b9d;
+            animation: pulse-hint 1.5s infinite alternate;
+            pointer-events: none;
+            text-align: center;
+        }
+        
+        @keyframes pulse-hint {
+            from { transform: translate(-50%, -50%) scale(1); opacity: 0.9; }
+            to { transform: translate(-50%, -50%) scale(1.05); opacity: 1; }
+        }
+        
+        #lockHint.hidden {
+            display: none;
+        }
+        
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 20px;
+            height: 20px;
+            pointer-events: none;
+        }
+        
+        #crosshair::before,
+        #crosshair::after {
+            content: '';
+            position: absolute;
+            background: rgba(255,255,255,0.7);
+        }
+        
+        #crosshair::before {
+            width: 2px;
+            height: 20px;
+            left: 9px;
+            top: 0;
+        }
+        
+        #crosshair::after {
+            width: 20px;
+            height: 2px;
+            left: 0;
+            top: 9px;
+        }
+        
+        #crosshair.hidden {
+            display: none;
+        }
+        
+        #weaponBar {
+            position: absolute;
+            bottom: 120px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+        }
+        
+        .weapon-slot {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(180deg, rgba(50,50,70,0.9), rgba(30,30,50,0.9));
+            border: 3px solid #666;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            cursor: pointer;
+            transition: all 0.15s;
+            position: relative;
+        }
+        
+        .weapon-slot:hover {
+            transform: scale(1.1);
+            border-color: #ff6b9d;
+        }
+        
+        .weapon-slot.selected {
+            border-color: #ffeb3b;
+            box-shadow: 0 0 15px rgba(255,235,59,0.6);
+        }
+        
+        .weapon-slot .hotkey {
+            position: absolute;
+            top: -8px;
+            left: -8px;
+            background: #333;
+            border: 2px solid #666;
+            border-radius: 5px;
+            font-size: 11px;
+            padding: 2px 5px;
+            color: #fff;
+        }
+        
+        .weapon-slot.selected .hotkey {
+            border-color: #ffeb3b;
+        }
+        
+        #trapCounter {
+            position: absolute;
+            bottom: 190px;
+            right: 20px;
+            color: #fff;
+            font-size: 14px;
+            text-align: center;
+        }
+        
+        #trapCounter span {
+            color: #ff6b9d;
+            font-size: 18px;
+        }
+        
+        #weaponCooldown {
+            position: absolute;
+            bottom: 80px;
+            right: 55px;
+            width: 50px;
+            height: 5px;
+            background: rgba(0,0,0,0.5);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        
+        #weaponCooldown .fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b9d, #ffeb3b);
+            width: 100%;
+            transition: width 0.1s;
+        }
+        
+        .stunned-indicator {
+            position: absolute;
+            bottom: 250px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255,0,0,0.8);
+            color: white;
+            padding: 10px 25px;
+            border-radius: 10px;
+            font-size: 18px;
+            animation: stun-flash 0.3s infinite alternate;
+        }
+        
+        .stunned-indicator.hidden {
+            display: none;
+        }
+        
+        @keyframes stun-flash {
+            from { opacity: 0.7; }
+            to { opacity: 1; }
+        }
+        
+        /* Gear Shop */
+        #shopBtn {
+            position: absolute;
+            top: 200px;
+            left: 20px;
+            background: linear-gradient(180deg, #9d4ad9, #6b2d99);
+            border: 3px solid #c77dff;
+            border-radius: 10px;
+            padding: 10px 20px;
+            color: white;
+            font-family: 'Fredoka One', cursive;
+            font-size: 16px;
+            cursor: pointer;
+            pointer-events: auto;
+            box-shadow: 0 4px 0 #4a1d6b;
+            transition: all 0.1s;
+        }
+        
+        #shopBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 #4a1d6b;
+        }
+        
+        #rebirthBtn {
+            position: absolute;
+            top: 260px;
+            left: 20px;
+            background: linear-gradient(180deg, #ffd700, #ff8c00);
+            border: 3px solid #ffeb3b;
+            border-radius: 10px;
+            padding: 10px 20px;
+            color: #333;
+            font-family: 'Fredoka One', cursive;
+            font-size: 16px;
+            cursor: pointer;
+            pointer-events: auto;
+            box-shadow: 0 4px 0 #b8860b;
+            transition: all 0.1s;
+            animation: rebirth-glow 2s infinite alternate;
+        }
+        
+        #rebirthBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 #b8860b;
+        }
+        
+        #rebirthBtn:disabled {
+            background: linear-gradient(180deg, #666, #444);
+            border-color: #888;
+            color: #999;
+            animation: none;
+            cursor: not-allowed;
+        }
+        
+        @keyframes rebirth-glow {
+            from { box-shadow: 0 4px 0 #b8860b, 0 0 10px rgba(255,215,0,0.3); }
+            to { box-shadow: 0 4px 0 #b8860b, 0 0 25px rgba(255,215,0,0.6); }
+        }
+        
+        #shopModal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            z-index: 200;
+        }
+        
+        #shopModal.hidden {
+            display: none;
+        }
+        
+        #shopModal h2 {
+            font-family: 'Bangers', cursive;
+            font-size: 36px;
+            color: #ffeb3b;
+            text-shadow: 2px 2px 0 #ff6b9d;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .shop-close {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 24px;
+            cursor: pointer;
+            color: #ff6b9d;
+        }
+        
+        .shop-close:hover {
+            color: #fff;
+        }
+        
+        .gear-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        
+        .gear-item {
+            background: rgba(0,0,0,0.4);
+            border: 2px solid #555;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        
+        .gear-item:hover:not(.locked):not(.owned) {
+            border-color: #ff6b9d;
+            transform: scale(1.02);
+        }
+        
+        .gear-item.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .gear-item.owned {
+            border-color: #4eff4e;
+            background: rgba(78,255,78,0.1);
+        }
+        
+        .gear-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+        
+        .gear-name {
+            font-size: 16px;
+            color: #fff;
+            margin-bottom: 5px;
+        }
+        
+        .gear-desc {
+            font-size: 12px;
+            color: #aaa;
+            margin-bottom: 10px;
+        }
+        
+        .gear-price {
+            font-size: 18px;
+            color: #ffeb3b;
+        }
+        
+        .gear-tier {
+            font-size: 10px;
+            color: #9d4ad9;
+            margin-top: 5px;
+        }
+        
+        .gear-tier.tier-2 { color: #ff6b9d; }
+        .gear-tier.tier-3 { color: #ffd700; }
+        
+        #gearBar {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+            pointer-events: auto;
+        }
+        
+        .gear-slot {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(180deg, rgba(50,50,70,0.9), rgba(30,30,50,0.9));
+            border: 2px solid #555;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.1s;
+        }
+        
+        .gear-slot:hover:not(.empty) {
+            transform: scale(1.1);
+            border-color: #ff6b9d;
+        }
+        
+        .gear-slot.empty {
+            opacity: 0.3;
+            cursor: default;
+        }
+        
+        .gear-slot .gear-hotkey {
+            position: absolute;
+            bottom: -6px;
+            right: -6px;
+            background: #333;
+            border: 1px solid #666;
+            border-radius: 4px;
+            font-size: 10px;
+            padding: 1px 4px;
+            color: #fff;
+        }
+        
+        .gear-slot .gear-count {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ff6b9d;
+            border-radius: 50%;
+            font-size: 11px;
+            width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+        }
+        
+        .gear-cooldown-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.7);
+            height: 0%;
+            transition: height 0.1s;
+        }
+        
+        /* Rebirth Modal */
+        #rebirthModal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 500px;
+            z-index: 200;
+            text-align: center;
+        }
+        
+        #rebirthModal.hidden {
+            display: none;
+        }
+        
+        #rebirthModal h2 {
+            font-family: 'Bangers', cursive;
+            font-size: 42px;
+            color: #ffd700;
+            text-shadow: 2px 2px 0 #ff8c00;
+            margin-bottom: 15px;
+        }
+        
+        .rebirth-info {
+            background: rgba(0,0,0,0.4);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+            text-align: left;
+        }
+        
+        .rebirth-info h3 {
+            color: #ff6b9d;
+            margin-bottom: 10px;
+        }
+        
+        .rebirth-info li {
+            color: #4eff4e;
+            margin: 5px 0;
+            list-style: none;
+        }
+        
+        .rebirth-info li::before {
+            content: '✓ ';
+        }
+        
+        .rebirth-cost {
+            font-size: 18px;
+            color: #ffeb3b;
+            margin: 15px 0;
+        }
+        
+        .rebirth-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        
+        .rebirth-confirm {
+            background: linear-gradient(180deg, #4eff4e, #2d872d);
+            border: 3px solid #6bff6b;
+            border-radius: 10px;
+            padding: 12px 30px;
+            color: white;
+            font-family: 'Fredoka One', cursive;
+            font-size: 18px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #1a5c1a;
+        }
+        
+        .rebirth-cancel {
+            background: linear-gradient(180deg, #666, #444);
+            border: 3px solid #888;
+            border-radius: 10px;
+            padding: 12px 30px;
+            color: white;
+            font-family: 'Fredoka One', cursive;
+            font-size: 18px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #333;
+        }
+        
+        .rebirth-level {
+            position: absolute;
+            top: 175px;
+            left: 20px;
+            color: #ffd700;
+            font-size: 14px;
+            pointer-events: none;
+        }
+        
+        .rebirth-level span {
+            font-size: 18px;
+        }
+        
+        /* Active Gear Effect */
+        .active-gear-indicator {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            border: 2px solid #4eff4e;
+            border-radius: 10px;
+            padding: 8px 20px;
+            color: #4eff4e;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .active-gear-indicator.hidden {
+            display: none;
+        }
+        
+        .active-gear-indicator .timer {
+            color: #ffeb3b;
+        }
+    </style>
+</head>
+<body>
+    <div id="ui">
+        <div id="stats" class="ui-panel">
+            <h2>💰 STEAL A BRAINROT</h2>
+            <div class="stat-row">
+                <span class="stat-label">Cash:</span>
+                <span class="stat-value cash" id="cashValue">$100</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Income/sec:</span>
+                <span class="stat-value" id="incomeValue">$0/s</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Units Owned:</span>
+                <span class="stat-value" id="unitsValue">0</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Total Value:</span>
+                <span class="stat-value" id="valueValue">$0</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Income Mult:</span>
+                <span class="stat-value" id="multValue" style="color:#ffd700">x1.00</span>
+            </div>
+        </div>
+        
+        <div id="controls" class="ui-panel">
+            <h3>🎮 Controls</h3>
+            <div>🖱️ <b>Mouse</b> Look | <b>Scroll</b> Zoom</div>
+            <div><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> Move</div>
+            <div><span class="key">SHIFT</span> Sprint</div>
+            <div><span class="key">SPACE</span> Jump</div>
+            <div><span class="key">E</span> Buy / Steal / Place</div>
+            <div><span class="key">Q</span> Drop Unit</div>
+            <div><span class="key">1</span><span class="key">2</span><span class="key">3</span> Weapons</div>
+            <div><span class="key">4</span><span class="key">5</span><span class="key">6</span><span class="key">7</span> Gear</div>
+            <div><span class="key">LMB</span> Attack / Place Trap</div>
+            <div><span class="key">TAB</span> Shop</div>
+        </div>
+        
+        <button id="shieldBtn">🛡️<br>SHIELD</button>
+        
+        <div class="rebirth-level">
+            ⭐ Rebirth: <span id="rebirthLevel">0</span>
+        </div>
+        
+        <button id="shopBtn" onclick="toggleShop()">🛒 GEAR SHOP</button>
+        <button id="rebirthBtn" onclick="openRebirthModal()" disabled>🔄 REBIRTH</button>
+        
+        <div id="trapCounter">
+            Traps: <span id="trapCount">5/5</span>
+        </div>
+        
+        <div id="weaponBar">
+            <div class="weapon-slot selected" data-weapon="baton" onclick="selectWeapon('baton')">
+                <span class="hotkey">1</span>
+                🏏
+            </div>
+            <div class="weapon-slot" data-weapon="launcher" onclick="selectWeapon('launcher')">
+                <span class="hotkey">2</span>
+                🎯
+            </div>
+            <div class="weapon-slot" data-weapon="trap" onclick="selectWeapon('trap')">
+                <span class="hotkey">3</span>
+                🪤
+            </div>
+        </div>
+        
+        <div id="weaponCooldown">
+            <div class="fill"></div>
+        </div>
+        
+        <div id="stunnedIndicator" class="stunned-indicator hidden">
+            ⚡ STUNNED! ⚡
+        </div>
+        
+        <div id="messages" class="ui-panel"></div>
+        
+        <div id="holding" class="hidden ui-panel">
+            <div class="holding-label">Holding:</div>
+            <div class="holding-name" id="holdingName"></div>
+        </div>
+        
+        <div id="interaction" class="hidden">
+            Press <span class="key">E</span> to interact
+        </div>
+        
+        <div id="unitPreview" class="hidden ui-panel">
+            <h3 id="previewName"></h3>
+            <div class="preview-stat">Rarity: <span id="previewRarity"></span></div>
+            <div class="preview-stat">Price: <span id="previewPrice"></span></div>
+            <div class="preview-stat">Income: <span id="previewIncome"></span></div>
+        </div>
+        
+        <div id="tutorial" class="ui-panel">
+            <h1>🧠 STEAL A BRAINROT 🧠</h1>
+            <p>Buy weird units from the conveyor belt!</p>
+            <p>Place them in your base to earn cash!</p>
+            <p>STEAL from NPCs to get rich fast!</p>
+            <p>Defend your base with SHIELDS!</p>
+            <button id="startBtn">🎮 PLAY NOW</button>
+        </div>
+        
+        <div id="lockHint" class="hidden">
+            🖱️ Click to control camera | ESC to release
+        </div>
+        
+        <div id="crosshair" class="hidden"></div>
+        
+        <!-- Gear Bar -->
+        <div id="gearBar">
+            <div class="gear-slot empty" data-slot="0" onclick="useGear(0)">
+                <span class="gear-hotkey">4</span>
+            </div>
+            <div class="gear-slot empty" data-slot="1" onclick="useGear(1)">
+                <span class="gear-hotkey">5</span>
+            </div>
+            <div class="gear-slot empty" data-slot="2" onclick="useGear(2)">
+                <span class="gear-hotkey">6</span>
+            </div>
+            <div class="gear-slot empty" data-slot="3" onclick="useGear(3)">
+                <span class="gear-hotkey">7</span>
+            </div>
+        </div>
+        
+        <div id="activeGearIndicator" class="active-gear-indicator hidden">
+            <span class="gear-emoji">⚡</span>
+            <span class="gear-text">Speed Boost</span>
+            <span class="timer">5.0s</span>
+        </div>
+        
+        <!-- Shop Modal -->
+        <div id="shopModal" class="ui-panel hidden">
+            <span class="shop-close" onclick="toggleShop()">✕</span>
+            <h2>🛒 GEAR SHOP</h2>
+            <div class="gear-grid" id="gearGrid">
+                <!-- Filled by JS -->
+            </div>
+        </div>
+        
+        <!-- Rebirth Modal -->
+        <div id="rebirthModal" class="ui-panel hidden">
+            <h2>🔄 REBIRTH</h2>
+            <p style="color:#aaa;">Reset your progress for permanent bonuses!</p>
+            
+            <div class="rebirth-info">
+                <h3>You will LOSE:</h3>
+                <li style="color:#ff6b6b !important;">All cash</li>
+                <li style="color:#ff6b6b !important;">All owned units</li>
+                <li style="color:#ff6b6b !important;">All placed traps</li>
+            </div>
+            
+            <div class="rebirth-info">
+                <h3>You will GAIN:</h3>
+                <li>+<span id="rebirthMultBonus">25</span>% permanent income multiplier</li>
+                <li>Unlock Tier <span id="rebirthTierUnlock">2</span> gear</li>
+                <li>+<span id="rebirthSlotBonus">1</span> base display slots</li>
+            </div>
+            
+            <div class="rebirth-cost">
+                Required: $<span id="rebirthCost">10,000</span>
+            </div>
+            
+            <div class="rebirth-buttons">
+                <button class="rebirth-confirm" onclick="confirmRebirth()">REBIRTH NOW</button>
+                <button class="rebirth-cancel" onclick="closeRebirthModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // ============== AUDIO SYSTEM ==============
+        const AudioSystem = {
+            ctx: null,
+            init() {
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            },
+            play(type) {
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                const sounds = {
+                    coin: { freq: 880, dur: 0.1, type: 'square' },
+                    buy: { freq: 523, dur: 0.2, type: 'sine' },
+                    steal: { freq: 220, dur: 0.3, type: 'sawtooth' },
+                    place: { freq: 660, dur: 0.15, type: 'triangle' },
+                    shield: { freq: 440, dur: 0.4, type: 'sine' },
+                    jump: { freq: 300, dur: 0.1, type: 'square' },
+                    error: { freq: 150, dur: 0.2, type: 'sawtooth' },
+                    swing: { freq: 200, dur: 0.15, type: 'sawtooth' },
+                    hit: { freq: 100, dur: 0.2, type: 'square' },
+                    launch: { freq: 600, dur: 0.25, type: 'sine' },
+                    trap: { freq: 350, dur: 0.3, type: 'triangle' },
+                    stun: { freq: 180, dur: 0.5, type: 'sawtooth' },
+                    purchase: { freq: 700, dur: 0.2, type: 'sine' },
+                    rebirth: { freq: 440, dur: 1.0, type: 'sine' },
+                    gear: { freq: 550, dur: 0.15, type: 'triangle' },
+                    speedboost: { freq: 800, dur: 0.3, type: 'square' },
+                    error: { freq: 200, dur: 0.2, type: 'sawtooth' }
+                };
+                
+                const s = sounds[type] || sounds.coin;
+                osc.type = s.type;
+                osc.frequency.setValueAtTime(s.freq, this.ctx.currentTime);
+                if (type === 'coin' || type === 'buy') {
+                    osc.frequency.exponentialRampToValueAtTime(s.freq * 1.5, this.ctx.currentTime + s.dur);
+                }
+                gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + s.dur);
+                osc.start();
+                osc.stop(this.ctx.currentTime + s.dur);
+            }
+        };
+
+        // ============== GAME CONFIG ==============
+        const CONFIG = {
+            CONVEYOR_SPEED: 0.03,
+            SPAWN_INTERVAL: 2500,
+            PLAYER_SPEED: 0.15,
+            SPRINT_MULT: 1.8,
+            CARRY_SPEED_MULT: 0.6,
+            JUMP_FORCE: 0.25,
+            GRAVITY: 0.012,
+            INCOME_TICK: 1000,
+            SHIELD_DURATION: 8000,
+            SHIELD_COOLDOWN: 20000,
+            NPC_THINK_INTERVAL: 1500,
+            // Weapon config
+            BATON_RANGE: 3,
+            BATON_COOLDOWN: 500,
+            LAUNCHER_RANGE: 20,
+            LAUNCHER_COOLDOWN: 1500,
+            PROJECTILE_SPEED: 0.5,
+            // Trap config
+            MAX_TRAPS: 5,
+            TRAP_STUN_DURATION: 2000,
+            TRAP_RADIUS: 1.5,
+            // Rebirth config
+            REBIRTH_BASE_COST: 500,
+            REBIRTH_COST_MULT: 3,
+            REBIRTH_INCOME_BONUS: 0.25,
+            REBIRTH_SLOTS_BONUS: 1,
+            // Gear config
+            SPEED_BOOST_MULT: 2.0,
+            SPEED_BOOST_DURATION: 5000,
+            STUN_GRENADE_RADIUS: 5,
+            STUN_GRENADE_DURATION: 3000,
+            DECOY_DURATION: 10000
+        };
+
+        const RARITIES = {
+            common:    { color: 0xaaaaaa, chance: 0.45, priceMin: 20,  priceMax: 50,   incomeMin: 1,  incomeMax: 3,   name: 'Common' },
+            rare:      { color: 0x4a90d9, chance: 0.25, priceMin: 60,  priceMax: 150,  incomeMin: 4,  incomeMax: 8,   name: 'Rare' },
+            epic:      { color: 0x9d4ad9, chance: 0.15, priceMin: 200, priceMax: 500,  incomeMin: 10, incomeMax: 25,  name: 'Epic' },
+            legendary: { color: 0xffa500, chance: 0.08, priceMin: 600, priceMax: 1500, incomeMin: 30, incomeMax: 70,  name: 'Legendary' },
+            mythic:    { color: 0xff4a90, chance: 0.04, priceMin: 2000,priceMax: 5000, incomeMin: 80, incomeMax: 200, name: 'Mythic' },
+            secret:    { color: 0x00ffff, chance: 0.025,priceMin: 6000,priceMax: 15000,incomeMin: 250,incomeMax: 500, name: 'Secret' },
+            og:        { color: 0xffeb3b, chance: 0.005,priceMin: 20000,priceMax:50000,incomeMin: 600,incomeMax: 1500,name: 'OG' }
+        };
+
+        const MUTATIONS = {
+            none:    { mult: 1,   chance: 0.7,  name: '',        effect: null },
+            gold:    { mult: 2,   chance: 0.15, name: 'Golden',  effect: 0xffd700 },
+            diamond: { mult: 3,   chance: 0.08, name: 'Diamond', effect: 0x88ffff },
+            rainbow: { mult: 5,   chance: 0.05, name: 'Rainbow', effect: 'rainbow' },
+            galaxy:  { mult: 8,   chance: 0.02, name: 'Galaxy',  effect: 0x4400aa }
+        };
+
+        const BRAINROT_TYPES = [
+            { name: 'Skibidi Cup', type: 'cup' },
+            { name: 'Toilet Head', type: 'toilet' },
+            { name: 'Gyatt Tree', type: 'tree' },
+            { name: 'Sigma Shark', type: 'shark' },
+            { name: 'Rizz Cylinder', type: 'cylinder' },
+            { name: 'Ohio Cube', type: 'cube' },
+            { name: 'Fanum Tax', type: 'tax' },
+            { name: 'Mewing Master', type: 'mewing' },
+            { name: 'Griddy Ghost', type: 'ghost' },
+            { name: 'Edge Lord', type: 'edge' }
+        ];
+
+        // ============== THREE.JS SETUP ==============
+        let scene, camera, renderer, clock;
+        let player, playerMesh, playerVelocity = { x: 0, y: 0, z: 0 };
+        let conveyorUnits = [];
+        let plots = [];
+        let npcs = [];
+        let keys = {};
+        let gameStarted = false;
+        let playerCash = 100;
+        let heldUnit = null;
+        let nearbyInteractable = null;
+        let shieldActive = false;
+        let shieldCooldown = 0;
+        let lastShieldTime = 0;
+        
+        // Camera controls
+        let cameraYaw = 0;
+        let cameraPitch = 0.4;
+        let cameraDistance = 15;
+        let isPointerLocked = false;
+        const MOUSE_SENSITIVITY = 0.002;
+        const MIN_PITCH = 0.1;
+        const MAX_PITCH = 1.2;
+        
+        // Weapons & Traps
+        let selectedWeapon = 'baton';
+        let weaponCooldown = 0;
+        let lastAttackTime = 0;
+        let playerTraps = [];
+        let projectiles = [];
+        let playerStunned = 0;
+        let batonMesh = null;
+        let isSwinging = false;
+        
+        // Rebirth & Gear
+        let rebirthLevel = 0;
+        let incomeMultiplier = 1.0;
+        let baseSlots = 8;
+        let unlockedTier = 1;
+        let shopOpen = false;
+        let playerGear = [null, null, null, null]; // 4 gear slots
+        let gearCooldowns = [0, 0, 0, 0];
+        let activeEffects = {
+            speedBoost: 0,
+            decoy: null
+        };
+        let decoys = [];
+        
+        // Gear definitions
+        const GEAR_ITEMS = [
+            // Tier 1
+            { id: 'speed1', name: 'Speed Boost', icon: '⚡', desc: 'Double speed for 5s', price: 200, tier: 1, cooldown: 30000, type: 'speed' },
+            { id: 'stun1', name: 'Stun Grenade', icon: '💥', desc: 'Stun nearby enemies', price: 300, tier: 1, cooldown: 45000, type: 'stun' },
+            { id: 'decoy1', name: 'Decoy', icon: '🎭', desc: 'Spawn a fake you', price: 400, tier: 1, cooldown: 60000, type: 'decoy' },
+            { id: 'trap1', name: 'Extra Trap', icon: '🪤', desc: 'Place an extra trap', price: 150, tier: 1, cooldown: 20000, type: 'trap' },
+            // Tier 2
+            { id: 'speed2', name: 'Mega Speed', icon: '🚀', desc: '3x speed for 5s', price: 800, tier: 2, cooldown: 25000, type: 'speed2' },
+            { id: 'stun2', name: 'EMP Blast', icon: '⚡', desc: 'Larger stun radius', price: 1000, tier: 2, cooldown: 40000, type: 'stun2' },
+            { id: 'shield1', name: 'Personal Shield', icon: '🛡️', desc: 'Block 1 hit', price: 600, tier: 2, cooldown: 45000, type: 'shield' },
+            { id: 'magnet1', name: 'Unit Magnet', icon: '🧲', desc: 'Pull nearby units', price: 1200, tier: 2, cooldown: 60000, type: 'magnet' },
+            // Tier 3
+            { id: 'speed3', name: 'Teleport', icon: '✨', desc: 'Blink forward', price: 3000, tier: 3, cooldown: 20000, type: 'teleport' },
+            { id: 'freeze1', name: 'Freeze Field', icon: '❄️', desc: 'Freeze all NPCs', price: 5000, tier: 3, cooldown: 90000, type: 'freeze' },
+            { id: 'ghost1', name: 'Ghost Mode', icon: '👻', desc: 'Invisible 5s', price: 4000, tier: 3, cooldown: 60000, type: 'ghost' },
+            { id: 'steal1', name: 'Yoink', icon: '🎣', desc: 'Steal at range', price: 6000, tier: 3, cooldown: 45000, type: 'yoink' }
+        ];
+
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x87ceeb);
+            scene.fog = new THREE.Fog(0x87ceeb, 50, 150);
+            
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.body.appendChild(renderer.domElement);
+            renderer.domElement.id = 'gameCanvas';
+            
+            clock = new THREE.Clock();
+            
+            // Lighting
+            const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambient);
+            
+            const sun = new THREE.DirectionalLight(0xffffff, 0.8);
+            sun.position.set(50, 100, 50);
+            sun.castShadow = true;
+            sun.shadow.mapSize.width = 2048;
+            sun.shadow.mapSize.height = 2048;
+            sun.shadow.camera.near = 10;
+            sun.shadow.camera.far = 200;
+            sun.shadow.camera.left = -80;
+            sun.shadow.camera.right = 80;
+            sun.shadow.camera.top = 80;
+            sun.shadow.camera.bottom = -80;
+            scene.add(sun);
+            
+            createWorld();
+            createPlayer();
+            createConveyor();
+            createPlots();
+            createNPCs();
+            
+            // Event listeners
+            window.addEventListener('resize', onResize);
+            window.addEventListener('keydown', e => { 
+                keys[e.code] = true; 
+                if (e.code === 'Space') e.preventDefault();
+                if (e.code === 'Tab') { e.preventDefault(); toggleShop(); }
+                // Weapon selection
+                if (e.code === 'Digit1') selectWeapon('baton');
+                if (e.code === 'Digit2') selectWeapon('launcher');
+                if (e.code === 'Digit3') selectWeapon('trap');
+                // Gear selection
+                if (e.code === 'Digit4') useGear(0);
+                if (e.code === 'Digit5') useGear(1);
+                if (e.code === 'Digit6') useGear(2);
+                if (e.code === 'Digit7') useGear(3);
+            });
+            window.addEventListener('keyup', e => keys[e.code] = false);
+            
+            // Mouse click for attacks
+            window.addEventListener('mousedown', (e) => {
+                if (isPointerLocked && e.button === 0) {
+                    useWeapon();
+                }
+            });
+            
+            // Pointer lock for camera control
+            renderer.domElement.addEventListener('click', () => {
+                if (gameStarted && !isPointerLocked) {
+                    renderer.domElement.requestPointerLock();
+                }
+            });
+            
+            document.addEventListener('pointerlockchange', () => {
+                isPointerLocked = document.pointerLockElement === renderer.domElement;
+                document.getElementById('lockHint').classList.toggle('hidden', isPointerLocked);
+                document.getElementById('crosshair').classList.toggle('hidden', !isPointerLocked);
+            });
+            
+            document.addEventListener('mousemove', (e) => {
+                if (isPointerLocked) {
+                    cameraYaw -= e.movementX * MOUSE_SENSITIVITY;
+                    cameraPitch -= e.movementY * MOUSE_SENSITIVITY;
+                    cameraPitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, cameraPitch));
+                }
+            });
+            
+            // Mouse wheel for zoom
+            window.addEventListener('wheel', (e) => {
+                if (isPointerLocked) {
+                    cameraDistance += e.deltaY * 0.01;
+                    cameraDistance = Math.max(5, Math.min(30, cameraDistance));
+                }
+            });
+            
+            document.getElementById('startBtn').addEventListener('click', startGame);
+            document.getElementById('shieldBtn').addEventListener('click', activateShield);
+            
+            animate();
+        }
+
+        function startGame() {
+            AudioSystem.init();
+            gameStarted = true;
+            document.getElementById('tutorial').classList.add('hidden');
+            document.getElementById('lockHint').classList.remove('hidden');
+            updateGearBar();
+            updateRebirthButton();
+            addMessage('Welcome! Click to lock your cursor!', 'buy');
+            setTimeout(() => addMessage('Buy units from the conveyor!', 'buy'), 2000);
+            setTimeout(() => addMessage('Place units in your base (green) to earn!', 'place'), 4000);
+            setTimeout(() => addMessage('Steal from NPC bases to get rich!', 'steal'), 6000);
+            setTimeout(() => addMessage('Press TAB to open gear shop!', 'buy'), 8000);
+        }
+
+        function createWorld() {
+            // Ground with checker pattern
+            const groundGeo = new THREE.PlaneGeometry(200, 200, 40, 40);
+            const groundMat = new THREE.MeshStandardMaterial({ 
+                color: 0x4caf50,
+                roughness: 0.9
+            });
+            
+            // Add checker pattern via vertex colors
+            const colors = [];
+            const posAttr = groundGeo.attributes.position;
+            for (let i = 0; i < posAttr.count; i++) {
+                const x = posAttr.getX(i);
+                const z = posAttr.getY(i);
+                const checker = (Math.floor(x / 10) + Math.floor(z / 10)) % 2;
+                const color = checker ? new THREE.Color(0x4caf50) : new THREE.Color(0x45a045);
+                colors.push(color.r, color.g, color.b);
+            }
+            groundGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            groundMat.vertexColors = true;
+            
+            const ground = new THREE.Mesh(groundGeo, groundMat);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+            
+            // Decorative trees
+            for (let i = 0; i < 30; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const dist = 50 + Math.random() * 40;
+                const x = Math.cos(angle) * dist;
+                const z = Math.sin(angle) * dist;
+                createTree(x, z);
+            }
+            
+            // Sky decoration - clouds
+            for (let i = 0; i < 15; i++) {
+                createCloud(
+                    (Math.random() - 0.5) * 150,
+                    30 + Math.random() * 20,
+                    (Math.random() - 0.5) * 150
+                );
+            }
+        }
+
+        function createTree(x, z) {
+            const tree = new THREE.Group();
+            
+            const trunkGeo = new THREE.CylinderGeometry(0.5, 0.7, 4, 8);
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x8b4513 });
+            const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+            trunk.position.y = 2;
+            trunk.castShadow = true;
+            tree.add(trunk);
+            
+            const leavesGeo = new THREE.ConeGeometry(3, 6, 8);
+            const leavesMat = new THREE.MeshStandardMaterial({ color: 0x228b22 });
+            const leaves = new THREE.Mesh(leavesGeo, leavesMat);
+            leaves.position.y = 6;
+            leaves.castShadow = true;
+            tree.add(leaves);
+            
+            tree.position.set(x, 0, z);
+            scene.add(tree);
+        }
+
+        function createCloud(x, y, z) {
+            const cloud = new THREE.Group();
+            const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+            
+            for (let i = 0; i < 5; i++) {
+                const geo = new THREE.SphereGeometry(2 + Math.random() * 2, 8, 8);
+                const sphere = new THREE.Mesh(geo, mat);
+                sphere.position.set(
+                    (Math.random() - 0.5) * 6,
+                    (Math.random() - 0.5) * 2,
+                    (Math.random() - 0.5) * 3
+                );
+                cloud.add(sphere);
+            }
+            
+            cloud.position.set(x, y, z);
+            cloud.userData.speed = 0.01 + Math.random() * 0.02;
+            scene.add(cloud);
+        }
+
+        function createPlayer() {
+            player = new THREE.Group();
+            
+            // Body
+            const bodyGeo = new THREE.BoxGeometry(1.2, 1.8, 0.8);
+            const bodyMat = new THREE.MeshStandardMaterial({ color: 0x2196f3 });
+            const body = new THREE.Mesh(bodyGeo, bodyMat);
+            body.position.y = 1.4;
+            body.castShadow = true;
+            player.add(body);
+            
+            // Head
+            const headGeo = new THREE.BoxGeometry(1, 1, 1);
+            const headMat = new THREE.MeshStandardMaterial({ color: 0xffcc99 });
+            const head = new THREE.Mesh(headGeo, headMat);
+            head.position.y = 2.8;
+            head.castShadow = true;
+            player.add(head);
+            
+            // Eyes
+            const eyeGeo = new THREE.BoxGeometry(0.2, 0.2, 0.1);
+            const eyeMat = new THREE.MeshStandardMaterial({ color: 0x000000 });
+            const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+            leftEye.position.set(-0.25, 2.9, 0.5);
+            player.add(leftEye);
+            const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+            rightEye.position.set(0.25, 2.9, 0.5);
+            player.add(rightEye);
+            
+            // Legs
+            const legGeo = new THREE.BoxGeometry(0.4, 1, 0.4);
+            const legMat = new THREE.MeshStandardMaterial({ color: 0x1565c0 });
+            const leftLeg = new THREE.Mesh(legGeo, legMat);
+            leftLeg.position.set(-0.3, 0.5, 0);
+            leftLeg.castShadow = true;
+            player.add(leftLeg);
+            const rightLeg = new THREE.Mesh(legGeo, legMat);
+            rightLeg.position.set(0.3, 0.5, 0);
+            rightLeg.castShadow = true;
+            player.add(rightLeg);
+            
+            // Arms
+            const armGeo = new THREE.BoxGeometry(0.3, 1.2, 0.3);
+            const armMat = new THREE.MeshStandardMaterial({ color: 0x2196f3 });
+            const leftArm = new THREE.Mesh(armGeo, armMat);
+            leftArm.position.set(-0.9, 1.4, 0);
+            leftArm.castShadow = true;
+            player.add(leftArm);
+            const rightArm = new THREE.Mesh(armGeo, armMat);
+            rightArm.position.set(0.9, 1.4, 0);
+            rightArm.castShadow = true;
+            player.add(rightArm);
+            
+            player.position.set(0, 0, 15);
+            player.userData = { 
+                grounded: true,
+                isPlayer: true
+            };
+            playerMesh = player;
+            scene.add(player);
+        }
+
+        function createConveyor() {
+            const conveyor = new THREE.Group();
+            
+            // Main belt
+            const beltGeo = new THREE.BoxGeometry(6, 0.5, 50);
+            const beltMat = new THREE.MeshStandardMaterial({ color: 0x333333 });
+            const belt = new THREE.Mesh(beltGeo, beltMat);
+            belt.position.y = 0.25;
+            belt.receiveShadow = true;
+            conveyor.add(belt);
+            
+            // Belt stripes (moving texture effect)
+            for (let i = -24; i <= 24; i += 2) {
+                const stripeGeo = new THREE.BoxGeometry(5.5, 0.1, 0.3);
+                const stripeMat = new THREE.MeshStandardMaterial({ color: 0xffeb3b });
+                const stripe = new THREE.Mesh(stripeGeo, stripeMat);
+                stripe.position.set(0, 0.55, i);
+                stripe.userData.isStripe = true;
+                conveyor.add(stripe);
+            }
+            
+            // Side rails
+            const railGeo = new THREE.BoxGeometry(0.5, 1.5, 52);
+            const railMat = new THREE.MeshStandardMaterial({ color: 0xff6b9d });
+            const leftRail = new THREE.Mesh(railGeo, railMat);
+            leftRail.position.set(-3.25, 0.75, 0);
+            leftRail.castShadow = true;
+            conveyor.add(leftRail);
+            const rightRail = new THREE.Mesh(railGeo, railMat);
+            rightRail.position.set(3.25, 0.75, 0);
+            rightRail.castShadow = true;
+            conveyor.add(rightRail);
+            
+            // Spawn sign
+            const signGeo = new THREE.BoxGeometry(4, 2, 0.3);
+            const signMat = new THREE.MeshStandardMaterial({ color: 0x9d4ad9 });
+            const sign = new THREE.Mesh(signGeo, signMat);
+            sign.position.set(0, 3, -26);
+            conveyor.add(sign);
+            
+            conveyor.userData.stripes = conveyor.children.filter(c => c.userData.isStripe);
+            scene.add(conveyor);
+            
+            window.conveyorGroup = conveyor;
+        }
+
+        function createPlots() {
+            const plotPositions = [
+                { x: -20, z: 15, color: 0x4caf50, name: 'Your Base', isPlayer: true },
+                { x: 20, z: 15, color: 0xf44336, name: 'Red Bot', isPlayer: false },
+                { x: -20, z: -15, color: 0xff9800, name: 'Orange Bot', isPlayer: false },
+                { x: 20, z: -15, color: 0x9c27b0, name: 'Purple Bot', isPlayer: false }
+            ];
+            
+            plotPositions.forEach((pos, index) => {
+                const plot = createPlot(pos.x, pos.z, pos.color, pos.name, pos.isPlayer, index);
+                plots.push(plot);
+            });
+        }
+
+        function createPlot(x, z, color, name, isPlayer, index) {
+            const plot = new THREE.Group();
+            
+            // Platform
+            const platGeo = new THREE.BoxGeometry(14, 0.5, 14);
+            const platMat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.7 });
+            const platform = new THREE.Mesh(platGeo, platMat);
+            platform.position.y = 0.25;
+            platform.receiveShadow = true;
+            plot.add(platform);
+            
+            // Walls
+            const wallGeo = new THREE.BoxGeometry(14, 2, 0.5);
+            const wallMat = new THREE.MeshStandardMaterial({ color: 0x666666 });
+            
+            const backWall = new THREE.Mesh(wallGeo, wallMat);
+            backWall.position.set(0, 1.25, z > 0 ? 7 : -7);
+            backWall.castShadow = true;
+            plot.add(backWall);
+            
+            const sideWallGeo = new THREE.BoxGeometry(0.5, 2, 13);
+            const leftWall = new THREE.Mesh(sideWallGeo, wallMat);
+            leftWall.position.set(x > 0 ? 7 : -7, 1.25, 0);
+            leftWall.castShadow = true;
+            plot.add(leftWall);
+            
+            // Display pedestals
+            const displaySlots = [];
+            for (let row = 0; row < 2; row++) {
+                for (let col = 0; col < 4; col++) {
+                    const pedGeo = new THREE.CylinderGeometry(1, 1.2, 0.5, 8);
+                    const pedMat = new THREE.MeshStandardMaterial({ color: 0x888888 });
+                    const pedestal = new THREE.Mesh(pedGeo, pedMat);
+                    const px = -4.5 + col * 3;
+                    const pz = (z > 0 ? -3 : 3) + row * (z > 0 ? 3 : -3);
+                    pedestal.position.set(px, 0.75, pz);
+                    pedestal.castShadow = true;
+                    plot.add(pedestal);
+                    displaySlots.push({ x: px, z: pz, occupied: false, unit: null });
+                }
+            }
+            
+            // Shield dome (invisible by default)
+            const shieldGeo = new THREE.SphereGeometry(10, 16, 16);
+            const shieldMat = new THREE.MeshStandardMaterial({ 
+                color: 0x4a90d9, 
+                transparent: true, 
+                opacity: 0,
+                side: THREE.DoubleSide
+            });
+            const shield = new THREE.Mesh(shieldGeo, shieldMat);
+            shield.position.y = 5;
+            plot.add(shield);
+            
+            // Name sign
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, 256, 64);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 28px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(name, 128, 42);
+            
+            const signTex = new THREE.CanvasTexture(canvas);
+            const signGeo = new THREE.PlaneGeometry(4, 1);
+            const signMat = new THREE.MeshBasicMaterial({ map: signTex });
+            const signMesh = new THREE.Mesh(signGeo, signMat);
+            signMesh.position.set(0, 3.5, z > 0 ? 7.3 : -7.3);
+            signMesh.rotation.y = z > 0 ? 0 : Math.PI;
+            plot.add(signMesh);
+            
+            plot.position.set(x, 0, z);
+            
+            plot.userData = {
+                name: name,
+                isPlayer: isPlayer,
+                index: index,
+                color: color,
+                displaySlots: displaySlots,
+                units: [],
+                shield: shield,
+                shieldActive: false,
+                shieldCooldown: 0,
+                cash: isPlayer ? 0 : 200,
+                income: 0
+            };
+            
+            scene.add(plot);
+            return plot;
+        }
+
+        function createBrainrotUnit(typeIndex = -1) {
+            const type = typeIndex >= 0 ? BRAINROT_TYPES[typeIndex] : BRAINROT_TYPES[Math.floor(Math.random() * BRAINROT_TYPES.length)];
+            
+            // Determine rarity
+            let rarity = 'common';
+            const roll = Math.random();
+            let cumulative = 0;
+            for (const [key, val] of Object.entries(RARITIES)) {
+                cumulative += val.chance;
+                if (roll <= cumulative) {
+                    rarity = key;
+                    break;
+                }
+            }
+            
+            // Determine mutation
+            let mutation = 'none';
+            const mutRoll = Math.random();
+            cumulative = 0;
+            for (const [key, val] of Object.entries(MUTATIONS)) {
+                cumulative += val.chance;
+                if (mutRoll <= cumulative) {
+                    mutation = key;
+                    break;
+                }
+            }
+            
+            const rarityData = RARITIES[rarity];
+            const mutData = MUTATIONS[mutation];
+            
+            const price = Math.floor(rarityData.priceMin + Math.random() * (rarityData.priceMax - rarityData.priceMin));
+            const income = Math.floor((rarityData.incomeMin + Math.random() * (rarityData.incomeMax - rarityData.incomeMin)) * mutData.mult);
+            
+            const unit = createBrainrotMesh(type.type, rarityData.color, mutData);
+            
+            const fullName = mutData.name ? `${mutData.name} ${type.name}` : type.name;
+            
+            unit.userData = {
+                type: type,
+                name: fullName,
+                rarity: rarity,
+                rarityData: rarityData,
+                mutation: mutation,
+                mutationData: mutData,
+                price: price,
+                income: income,
+                onConveyor: true,
+                owner: null
+            };
+            
+            return unit;
+        }
+
+        function createBrainrotMesh(type, color, mutation) {
+            const group = new THREE.Group();
+            let mainColor = mutation.effect && mutation.effect !== 'rainbow' ? mutation.effect : color;
+            
+            const mat = new THREE.MeshStandardMaterial({ 
+                color: mainColor,
+                metalness: mutation.name === 'Diamond' ? 0.8 : 0.1,
+                roughness: mutation.name === 'Diamond' ? 0.2 : 0.7
+            });
+            
+            switch(type) {
+                case 'cup': // Coffee cup with face
+                    const cupBody = new THREE.CylinderGeometry(0.8, 0.6, 2, 16);
+                    const cup = new THREE.Mesh(cupBody, mat);
+                    cup.position.y = 1.5;
+                    cup.castShadow = true;
+                    group.add(cup);
+                    
+                    // Handle
+                    const handleGeo = new THREE.TorusGeometry(0.4, 0.1, 8, 16, Math.PI);
+                    const handle = new THREE.Mesh(handleGeo, mat);
+                    handle.position.set(0.9, 1.5, 0);
+                    handle.rotation.y = Math.PI / 2;
+                    group.add(handle);
+                    
+                    // Face
+                    addFace(group, 0, 1.8, 0.85, 0.3);
+                    
+                    // Lid
+                    const lidGeo = new THREE.CylinderGeometry(0.85, 0.85, 0.2, 16);
+                    const lidMat = new THREE.MeshStandardMaterial({ color: 0x333333 });
+                    const lid = new THREE.Mesh(lidGeo, lidMat);
+                    lid.position.y = 2.6;
+                    group.add(lid);
+                    
+                    // Legs
+                    addLegs(group, mat, 0.2, 0.5);
+                    break;
+                    
+                case 'toilet': // Toilet head
+                    const toiletBase = new THREE.CylinderGeometry(0.7, 0.9, 1.5, 16);
+                    const toilet = new THREE.Mesh(toiletBase, new THREE.MeshStandardMaterial({ color: 0xeeeeee }));
+                    toilet.position.y = 1.25;
+                    toilet.castShadow = true;
+                    group.add(toilet);
+                    
+                    // Tank
+                    const tankGeo = new THREE.BoxGeometry(1.4, 1.2, 0.5);
+                    const tank = new THREE.Mesh(tankGeo, new THREE.MeshStandardMaterial({ color: 0xeeeeee }));
+                    tank.position.set(0, 1.8, -0.5);
+                    group.add(tank);
+                    
+                    // Seat/Head
+                    const headGeo = new THREE.SphereGeometry(0.6, 16, 16);
+                    const headMat = new THREE.MeshStandardMaterial({ color: 0xffcc99 });
+                    const head = new THREE.Mesh(headGeo, headMat);
+                    head.position.set(0, 2.5, 0.3);
+                    head.castShadow = true;
+                    group.add(head);
+                    
+                    addFace(group, 0, 2.5, 0.9, 0.15);
+                    addLegs(group, mat, 0.2, 0.5);
+                    break;
+                    
+                case 'tree': // Tree creature with big feet
+                    const trunkGeo = new THREE.CylinderGeometry(0.4, 0.5, 2, 8);
+                    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x8b4513 });
+                    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+                    trunk.position.y = 1.5;
+                    trunk.castShadow = true;
+                    group.add(trunk);
+                    
+                    // Leaves
+                    const leavesGeo = new THREE.SphereGeometry(1, 8, 8);
+                    const leavesMat = new THREE.MeshStandardMaterial({ color: 0x228b22 });
+                    const leaves = new THREE.Mesh(leavesGeo, leavesMat);
+                    leaves.position.y = 3;
+                    leaves.scale.y = 1.3;
+                    leaves.castShadow = true;
+                    group.add(leaves);
+                    
+                    addFace(group, 0, 2.8, 1, 0.2);
+                    
+                    // Big feet
+                    const footGeo = new THREE.BoxGeometry(0.8, 0.3, 1.2);
+                    const footMat = new THREE.MeshStandardMaterial({ color: 0x8b4513 });
+                    const leftFoot = new THREE.Mesh(footGeo, footMat);
+                    leftFoot.position.set(-0.4, 0.15, 0.2);
+                    group.add(leftFoot);
+                    const rightFoot = new THREE.Mesh(footGeo, footMat);
+                    rightFoot.position.set(0.4, 0.15, 0.2);
+                    group.add(rightFoot);
+                    break;
+                    
+                case 'shark': // Shark with legs/shoes
+                    const sharkBody = new THREE.CapsuleGeometry(0.5, 1.5, 8, 16);
+                    const sharkMat = new THREE.MeshStandardMaterial({ color: 0x607d8b });
+                    const shark = new THREE.Mesh(sharkBody, sharkMat);
+                    shark.position.y = 1.8;
+                    shark.rotation.z = Math.PI / 2;
+                    shark.castShadow = true;
+                    group.add(shark);
+                    
+                    // Fin
+                    const finGeo = new THREE.ConeGeometry(0.3, 0.8, 4);
+                    const fin = new THREE.Mesh(finGeo, sharkMat);
+                    fin.position.set(0, 2.4, 0);
+                    fin.rotation.x = -0.2;
+                    group.add(fin);
+                    
+                    // Tail
+                    const tailGeo = new THREE.ConeGeometry(0.3, 0.6, 4);
+                    const tail = new THREE.Mesh(tailGeo, sharkMat);
+                    tail.position.set(-1.3, 1.8, 0);
+                    tail.rotation.z = Math.PI / 2;
+                    group.add(tail);
+                    
+                    addFace(group, 0.8, 1.8, 0.5, 0.1);
+                    
+                    // Sneakers
+                    const shoeGeo = new THREE.BoxGeometry(0.4, 0.3, 0.7);
+                    const shoeMat = new THREE.MeshStandardMaterial({ color: 0x2196f3 });
+                    const leftShoe = new THREE.Mesh(shoeGeo, shoeMat);
+                    leftShoe.position.set(-0.3, 0.15, 0.1);
+                    group.add(leftShoe);
+                    const rightShoe = new THREE.Mesh(shoeGeo, shoeMat);
+                    rightShoe.position.set(0.3, 0.15, 0.1);
+                    group.add(rightShoe);
+                    
+                    // Legs
+                    const slegGeo = new THREE.CylinderGeometry(0.1, 0.1, 1, 8);
+                    const slegMat = new THREE.MeshStandardMaterial({ color: 0x607d8b });
+                    const sl1 = new THREE.Mesh(slegGeo, slegMat);
+                    sl1.position.set(-0.3, 0.8, 0);
+                    group.add(sl1);
+                    const sl2 = new THREE.Mesh(slegGeo, slegMat);
+                    sl2.position.set(0.3, 0.8, 0);
+                    group.add(sl2);
+                    break;
+                    
+                case 'cylinder': // Tall cylinder with face
+                    const cylGeo = new THREE.CylinderGeometry(0.5, 0.5, 3, 16);
+                    const cyl = new THREE.Mesh(cylGeo, mat);
+                    cyl.position.y = 2;
+                    cyl.castShadow = true;
+                    group.add(cyl);
+                    
+                    addFace(group, 0, 2.5, 0.55, 0.2);
+                    
+                    // Arms
+                    const carmGeo = new THREE.CylinderGeometry(0.1, 0.1, 1, 8);
+                    const carm1 = new THREE.Mesh(carmGeo, mat);
+                    carm1.position.set(-0.7, 2, 0);
+                    carm1.rotation.z = Math.PI / 4;
+                    group.add(carm1);
+                    const carm2 = new THREE.Mesh(carmGeo, mat);
+                    carm2.position.set(0.7, 2, 0);
+                    carm2.rotation.z = -Math.PI / 4;
+                    group.add(carm2);
+                    
+                    addLegs(group, mat, 0.15, 0.5);
+                    break;
+                    
+                case 'cube': // Simple cube character
+                    const cubeGeo = new THREE.BoxGeometry(1.5, 1.5, 1.5);
+                    const cube = new THREE.Mesh(cubeGeo, mat);
+                    cube.position.y = 1.75;
+                    cube.castShadow = true;
+                    group.add(cube);
+                    
+                    addFace(group, 0, 1.75, 0.8, 0.25);
+                    addLegs(group, mat, 0.25, 0.8);
+                    break;
+                    
+                case 'tax': // Money bag character
+                    const bagGeo = new THREE.SphereGeometry(0.8, 16, 16);
+                    const bagMat = new THREE.MeshStandardMaterial({ color: 0x4caf50 });
+                    const bag = new THREE.Mesh(bagGeo, bagMat);
+                    bag.position.y = 1.5;
+                    bag.scale.y = 1.3;
+                    bag.castShadow = true;
+                    group.add(bag);
+                    
+                    // Dollar sign
+                    const dollarGeo = new THREE.BoxGeometry(0.1, 0.6, 0.1);
+                    const dollarMat = new THREE.MeshStandardMaterial({ color: 0xffeb3b });
+                    const dollar = new THREE.Mesh(dollarGeo, dollarMat);
+                    dollar.position.set(0, 1.5, 0.8);
+                    group.add(dollar);
+                    
+                    addFace(group, 0, 1.8, 0.85, 0.2);
+                    addLegs(group, bagMat, 0.2, 0.6);
+                    break;
+                    
+                case 'mewing': // Cat-like mewing face
+                    const mewBody = new THREE.CapsuleGeometry(0.6, 1, 8, 16);
+                    const mewMat = new THREE.MeshStandardMaterial({ color: 0xffcc99 });
+                    const mew = new THREE.Mesh(mewBody, mewMat);
+                    mew.position.y = 1.8;
+                    mew.castShadow = true;
+                    group.add(mew);
+                    
+                    // Cat ears
+                    const earGeo = new THREE.ConeGeometry(0.2, 0.4, 4);
+                    const ear1 = new THREE.Mesh(earGeo, mewMat);
+                    ear1.position.set(-0.4, 2.8, 0);
+                    group.add(ear1);
+                    const ear2 = new THREE.Mesh(earGeo, mewMat);
+                    ear2.position.set(0.4, 2.8, 0);
+                    group.add(ear2);
+                    
+                    // Squinting eyes (mewing face)
+                    const meyeGeo = new THREE.BoxGeometry(0.3, 0.05, 0.1);
+                    const meyeMat = new THREE.MeshStandardMaterial({ color: 0x000000 });
+                    const meye1 = new THREE.Mesh(meyeGeo, meyeMat);
+                    meye1.position.set(-0.25, 2.1, 0.6);
+                    group.add(meye1);
+                    const meye2 = new THREE.Mesh(meyeGeo, meyeMat);
+                    meye2.position.set(0.25, 2.1, 0.6);
+                    group.add(meye2);
+                    
+                    addLegs(group, mewMat, 0.2, 0.6);
+                    break;
+                    
+                case 'ghost': // Griddy ghost
+                    const ghostGeo = new THREE.CapsuleGeometry(0.7, 1.2, 8, 16);
+                    const ghostMat = new THREE.MeshStandardMaterial({ 
+                        color: 0xffffff, 
+                        transparent: true, 
+                        opacity: 0.8 
+                    });
+                    const ghost = new THREE.Mesh(ghostGeo, ghostMat);
+                    ghost.position.y = 1.6;
+                    ghost.castShadow = true;
+                    group.add(ghost);
+                    
+                    // Wavy bottom
+                    for (let i = 0; i < 4; i++) {
+                        const waveGeo = new THREE.ConeGeometry(0.25, 0.5, 4);
+                        const wave = new THREE.Mesh(waveGeo, ghostMat);
+                        wave.position.set((i - 1.5) * 0.35, 0.6, 0);
+                        wave.rotation.x = Math.PI;
+                        group.add(wave);
+                    }
+                    
+                    addFace(group, 0, 2, 0.75, 0.25);
+                    break;
+                    
+                case 'edge': // Edgy character with spikes
+                    const edgeBody = new THREE.BoxGeometry(1.2, 2, 1);
+                    const edgeMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a });
+                    const edge = new THREE.Mesh(edgeBody, edgeMat);
+                    edge.position.y = 1.5;
+                    edge.castShadow = true;
+                    group.add(edge);
+                    
+                    // Spikes
+                    for (let i = 0; i < 3; i++) {
+                        const spikeGeo = new THREE.ConeGeometry(0.15, 0.5, 4);
+                        const spikeMat = new THREE.MeshStandardMaterial({ color: 0xff0000 });
+                        const spike = new THREE.Mesh(spikeGeo, spikeMat);
+                        spike.position.set((i - 1) * 0.4, 2.75, 0);
+                        group.add(spike);
+                    }
+                    
+                    // Red eyes
+                    const redEyeGeo = new THREE.SphereGeometry(0.15, 8, 8);
+                    const redEyeMat = new THREE.MeshStandardMaterial({ 
+                        color: 0xff0000, 
+                        emissive: 0xff0000, 
+                        emissiveIntensity: 0.5 
+                    });
+                    const reye1 = new THREE.Mesh(redEyeGeo, redEyeMat);
+                    reye1.position.set(-0.25, 1.8, 0.55);
+                    group.add(reye1);
+                    const reye2 = new THREE.Mesh(redEyeGeo, redEyeMat);
+                    reye2.position.set(0.25, 1.8, 0.55);
+                    group.add(reye2);
+                    
+                    addLegs(group, edgeMat, 0.25, 0.5);
+                    break;
+            }
+            
+            // Rainbow effect
+            if (mutation.effect === 'rainbow') {
+                group.userData.isRainbow = true;
+            }
+            
+            // Add pedestal
+            const pedGeo = new THREE.CylinderGeometry(0.8, 1, 0.3, 16);
+            const pedMat = new THREE.MeshStandardMaterial({ color: 0x444444 });
+            const pedestal = new THREE.Mesh(pedGeo, pedMat);
+            pedestal.position.y = 0.15;
+            pedestal.receiveShadow = true;
+            group.add(pedestal);
+            
+            return group;
+        }
+
+        function addFace(group, x, y, z, scale) {
+            const eyeGeo = new THREE.SphereGeometry(0.12 * scale / 0.2, 8, 8);
+            const eyeMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+            const pupilGeo = new THREE.SphereGeometry(0.06 * scale / 0.2, 8, 8);
+            const pupilMat = new THREE.MeshStandardMaterial({ color: 0x000000 });
+            
+            const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+            leftEye.position.set(x - scale, y, z);
+            group.add(leftEye);
+            const leftPupil = new THREE.Mesh(pupilGeo, pupilMat);
+            leftPupil.position.set(x - scale, y, z + 0.08);
+            group.add(leftPupil);
+            
+            const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+            rightEye.position.set(x + scale, y, z);
+            group.add(rightEye);
+            const rightPupil = new THREE.Mesh(pupilGeo, pupilMat);
+            rightPupil.position.set(x + scale, y, z + 0.08);
+            group.add(rightPupil);
+            
+            // Smile
+            const smileGeo = new THREE.TorusGeometry(0.1 * scale / 0.2, 0.02, 8, 8, Math.PI);
+            const smileMat = new THREE.MeshStandardMaterial({ color: 0x000000 });
+            const smile = new THREE.Mesh(smileGeo, smileMat);
+            smile.position.set(x, y - scale * 0.8, z);
+            smile.rotation.x = Math.PI;
+            group.add(smile);
+        }
+
+        function addLegs(group, mat, width, length) {
+            const legGeo = new THREE.BoxGeometry(width, length, width);
+            const leftLeg = new THREE.Mesh(legGeo, mat);
+            leftLeg.position.set(-width * 1.5, length / 2, 0);
+            leftLeg.castShadow = true;
+            group.add(leftLeg);
+            const rightLeg = new THREE.Mesh(legGeo, mat);
+            rightLeg.position.set(width * 1.5, length / 2, 0);
+            rightLeg.castShadow = true;
+            group.add(rightLeg);
+        }
+
+        function createNPCs() {
+            for (let i = 1; i < 4; i++) {
+                const plot = plots[i];
+                const npc = createNPCMesh(plot.userData.color);
+                npc.position.copy(plot.position);
+                npc.position.y = 0;
+                
+                npc.userData = {
+                    plot: plot,
+                    plotIndex: i,
+                    state: 'idle',
+                    target: null,
+                    heldUnit: null,
+                    thinkTimer: 0,
+                    cash: 200,
+                    grounded: true,
+                    stunned: 0
+                };
+                
+                scene.add(npc);
+                npcs.push(npc);
+            }
+        }
+
+        function createNPCMesh(color) {
+            const npc = new THREE.Group();
+            
+            // Body
+            const bodyGeo = new THREE.BoxGeometry(1.2, 1.8, 0.8);
+            const bodyMat = new THREE.MeshStandardMaterial({ color: color });
+            const body = new THREE.Mesh(bodyGeo, bodyMat);
+            body.position.y = 1.4;
+            body.castShadow = true;
+            npc.add(body);
+            
+            // Head
+            const headGeo = new THREE.BoxGeometry(1, 1, 1);
+            const headMat = new THREE.MeshStandardMaterial({ color: 0xffcc99 });
+            const head = new THREE.Mesh(headGeo, headMat);
+            head.position.y = 2.8;
+            head.castShadow = true;
+            npc.add(head);
+            
+            // Eyes
+            const eyeGeo = new THREE.BoxGeometry(0.2, 0.2, 0.1);
+            const eyeMat = new THREE.MeshStandardMaterial({ color: 0x000000 });
+            const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+            leftEye.position.set(-0.25, 2.9, 0.5);
+            npc.add(leftEye);
+            const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+            rightEye.position.set(0.25, 2.9, 0.5);
+            npc.add(rightEye);
+            
+            // Legs
+            const legGeo = new THREE.BoxGeometry(0.4, 1, 0.4);
+            const legMat = new THREE.MeshStandardMaterial({ color: color });
+            const leftLeg = new THREE.Mesh(legGeo, legMat);
+            leftLeg.position.set(-0.3, 0.5, 0);
+            leftLeg.castShadow = true;
+            npc.add(leftLeg);
+            const rightLeg = new THREE.Mesh(legGeo, legMat);
+            rightLeg.position.set(0.3, 0.5, 0);
+            rightLeg.castShadow = true;
+            npc.add(rightLeg);
+            
+            return npc;
+        }
+
+        // ============== GAME LOOP ==============
+        let lastSpawn = 0;
+        let lastIncome = 0;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            const delta = clock.getDelta();
+            const time = clock.getElapsedTime();
+            
+            if (gameStarted) {
+                updatePlayer(delta, time);
+                updateConveyor(delta, time);
+                updateNPCs(delta, time);
+                updateIncome();
+                updateShield();
+                updateWeapons(delta);
+                updateProjectiles(delta);
+                updateTraps();
+                updateGearEffects(delta);
+                updateDecoys(delta);
+                checkInteractions();
+                updateUI();
+                updateRebirthButton();
+            }
+            
+            updateCamera();
+            updateEffects(time);
+            
+            renderer.render(scene, camera);
+        }
+
+        function updatePlayer(delta, time) {
+            // Handle stun
+            if (playerStunned > 0) {
+                playerStunned -= delta * 1000;
+                document.getElementById('stunnedIndicator').classList.remove('hidden');
+                if (playerStunned <= 0) {
+                    playerStunned = 0;
+                    document.getElementById('stunnedIndicator').classList.add('hidden');
+                }
+                return; // Can't move while stunned
+            }
+            
+            let speed = CONFIG.PLAYER_SPEED;
+            if (keys['ShiftLeft'] || keys['ShiftRight']) speed *= CONFIG.SPRINT_MULT;
+            if (heldUnit) speed *= CONFIG.CARRY_SPEED_MULT;
+            if (activeEffects.speedBoost > 0) speed *= CONFIG.SPEED_BOOST_MULT;
+            
+            let moveX = 0, moveZ = 0;
+            if (keys['KeyW'] || keys['ArrowUp']) moveZ = 1;
+            if (keys['KeyS'] || keys['ArrowDown']) moveZ = -1;
+            if (keys['KeyA'] || keys['ArrowLeft']) moveX = -1;
+            if (keys['KeyD'] || keys['ArrowRight']) moveX = 1;
+            
+            // Normalize diagonal movement
+            if (moveX !== 0 && moveZ !== 0) {
+                moveX *= 0.707;
+                moveZ *= 0.707;
+            }
+            
+            // Transform movement relative to camera direction
+            const sinYaw = Math.sin(cameraYaw);
+            const cosYaw = Math.cos(cameraYaw);
+            const worldMoveX = moveX * cosYaw + moveZ * sinYaw;
+            const worldMoveZ = -moveX * sinYaw + moveZ * cosYaw;
+            
+            // Apply movement
+            const newX = player.position.x + worldMoveX * speed;
+            const newZ = player.position.z + worldMoveZ * speed;
+            
+            // Simple collision with conveyor rails
+            if (Math.abs(newX) < 3 && Math.abs(newZ) < 25) {
+                // On conveyor, allow
+            }
+            
+            // Boundary
+            if (Math.abs(newX) < 45 && Math.abs(newZ) < 45) {
+                player.position.x = newX;
+                player.position.z = newZ;
+            }
+            
+            // Rotate player to face movement direction
+            if (moveX !== 0 || moveZ !== 0) {
+                const targetRotation = Math.atan2(worldMoveX, worldMoveZ);
+                // Smooth rotation
+                let diff = targetRotation - player.rotation.y;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                player.rotation.y += diff * 0.15;
+            }
+            
+            // Jump
+            if ((keys['Space']) && player.userData.grounded) {
+                playerVelocity.y = CONFIG.JUMP_FORCE;
+                player.userData.grounded = false;
+                AudioSystem.play('jump');
+            }
+            
+            // Gravity
+            playerVelocity.y -= CONFIG.GRAVITY;
+            player.position.y += playerVelocity.y;
+            
+            if (player.position.y <= 0) {
+                player.position.y = 0;
+                playerVelocity.y = 0;
+                player.userData.grounded = true;
+            }
+            
+            // Bobbing animation while moving
+            if ((moveX !== 0 || moveZ !== 0) && player.userData.grounded) {
+                player.children.forEach((child, i) => {
+                    if (i < 6) child.position.y += Math.sin(time * 15 + i) * 0.003;
+                });
+            }
+            
+            // Drop unit
+            if (keys['KeyQ'] && heldUnit) {
+                dropUnit();
+                keys['KeyQ'] = false;
+            }
+            
+            // Interact
+            if (keys['KeyE']) {
+                handleInteraction();
+                keys['KeyE'] = false;
+            }
+            
+            // Update held unit position
+            if (heldUnit) {
+                heldUnit.position.copy(player.position);
+                heldUnit.position.y = 3.5;
+                heldUnit.rotation.y += 0.02;
+            }
+        }
+
+        function updateConveyor(delta, time) {
+            // Move stripes
+            if (window.conveyorGroup) {
+                window.conveyorGroup.userData.stripes.forEach(stripe => {
+                    stripe.position.z += CONFIG.CONVEYOR_SPEED;
+                    if (stripe.position.z > 25) stripe.position.z = -25;
+                });
+            }
+            
+            // Move units
+            conveyorUnits.forEach((unit, index) => {
+                unit.position.z += CONFIG.CONVEYOR_SPEED;
+                unit.rotation.y += 0.01;
+                
+                // Remove if off conveyor
+                if (unit.position.z > 26) {
+                    scene.remove(unit);
+                    conveyorUnits.splice(index, 1);
+                }
+            });
+            
+            // Spawn new units
+            if (Date.now() - lastSpawn > CONFIG.SPAWN_INTERVAL) {
+                spawnUnit();
+                lastSpawn = Date.now();
+            }
+        }
+
+        function spawnUnit() {
+            const unit = createBrainrotUnit();
+            unit.position.set(0, 1, -24);
+            scene.add(unit);
+            conveyorUnits.push(unit);
+        }
+
+        function updateNPCs(delta, time) {
+            npcs.forEach(npc => {
+                npc.userData.thinkTimer += delta * 1000;
+                
+                if (npc.userData.thinkTimer > CONFIG.NPC_THINK_INTERVAL) {
+                    npc.userData.thinkTimer = 0;
+                    npcThink(npc);
+                }
+                
+                npcMove(npc, delta);
+                
+                // Update held unit position
+                if (npc.userData.heldUnit) {
+                    npc.userData.heldUnit.position.copy(npc.position);
+                    npc.userData.heldUnit.position.y = 3.5;
+                    npc.userData.heldUnit.rotation.y += 0.02;
+                }
+            });
+        }
+
+        function npcThink(npc) {
+            const plot = npc.userData.plot;
+            const plotData = plot.userData;
+            
+            // If holding unit, go place it
+            if (npc.userData.heldUnit) {
+                npc.userData.state = 'returning';
+                npc.userData.target = plot.position.clone();
+                return;
+            }
+            
+            // Random behavior
+            const roll = Math.random();
+            
+            // Try to buy from conveyor
+            if (roll < 0.4 && conveyorUnits.length > 0) {
+                // Find affordable unit
+                const affordable = conveyorUnits.filter(u => u.userData.price <= npc.userData.cash);
+                if (affordable.length > 0) {
+                    // Prefer higher value
+                    affordable.sort((a, b) => b.userData.income - a.userData.income);
+                    npc.userData.state = 'buying';
+                    npc.userData.target = affordable[0].position.clone();
+                    npc.userData.targetUnit = affordable[0];
+                    return;
+                }
+            }
+            
+            // Try to steal (if no shield and has good targets)
+            if (roll < 0.7) {
+                // Find plots with units to steal
+                const stealTargets = plots.filter((p, i) => {
+                    if (i === npc.userData.plotIndex) return false;
+                    if (p.userData.shieldActive) return false;
+                    return p.userData.units.length > 0;
+                });
+                
+                if (stealTargets.length > 0) {
+                    const targetPlot = stealTargets[Math.floor(Math.random() * stealTargets.length)];
+                    const targetUnit = targetPlot.userData.units[Math.floor(Math.random() * targetPlot.userData.units.length)];
+                    
+                    if (targetUnit) {
+                        npc.userData.state = 'stealing';
+                        npc.userData.target = targetUnit.position.clone();
+                        npc.userData.targetUnit = targetUnit;
+                        npc.userData.stealPlot = targetPlot;
+                        return;
+                    }
+                }
+            }
+            
+            // Wander
+            npc.userData.state = 'wandering';
+            npc.userData.target = new THREE.Vector3(
+                plot.position.x + (Math.random() - 0.5) * 10,
+                0,
+                plot.position.z + (Math.random() - 0.5) * 10
+            );
+        }
+
+        function npcMove(npc, delta) {
+            // Handle NPC stun
+            if (npc.userData.stunned > 0) {
+                npc.userData.stunned -= delta * 1000;
+                if (npc.userData.stunned <= 0) {
+                    npc.userData.stunned = 0;
+                }
+                return; // Can't move while stunned
+            }
+            
+            if (!npc.userData.target) return;
+            
+            const target = npc.userData.target;
+            const dir = new THREE.Vector3().subVectors(target, npc.position);
+            dir.y = 0;
+            const dist = dir.length();
+            
+            if (dist > 1) {
+                dir.normalize();
+                let speed = CONFIG.PLAYER_SPEED * 0.7;
+                if (npc.userData.heldUnit) speed *= CONFIG.CARRY_SPEED_MULT;
+                
+                npc.position.x += dir.x * speed;
+                npc.position.z += dir.z * speed;
+                npc.rotation.y = Math.atan2(dir.x, dir.z);
+            } else {
+                // Reached target
+                if (npc.userData.state === 'buying' && npc.userData.targetUnit) {
+                    const unit = npc.userData.targetUnit;
+                    if (conveyorUnits.includes(unit) && npc.userData.cash >= unit.userData.price) {
+                        npc.userData.cash -= unit.userData.price;
+                        conveyorUnits.splice(conveyorUnits.indexOf(unit), 1);
+                        npc.userData.heldUnit = unit;
+                        unit.userData.onConveyor = false;
+                        addMessage(`${npc.userData.plot.userData.name} bought ${unit.userData.name}!`, 'buy');
+                    }
+                    npc.userData.targetUnit = null;
+                }
+                
+                if (npc.userData.state === 'stealing' && npc.userData.targetUnit) {
+                    const unit = npc.userData.targetUnit;
+                    const sourcePlot = npc.userData.stealPlot;
+                    
+                    if (sourcePlot && !sourcePlot.userData.shieldActive && sourcePlot.userData.units.includes(unit)) {
+                        // Steal it!
+                        const idx = sourcePlot.userData.units.indexOf(unit);
+                        sourcePlot.userData.units.splice(idx, 1);
+                        
+                        // Free slot
+                        sourcePlot.userData.displaySlots.forEach(slot => {
+                            if (slot.unit === unit) {
+                                slot.occupied = false;
+                                slot.unit = null;
+                            }
+                        });
+                        
+                        sourcePlot.userData.income -= unit.userData.income;
+                        npc.userData.heldUnit = unit;
+                        
+                        const stolenFrom = sourcePlot.userData.isPlayer ? 'YOU' : sourcePlot.userData.name;
+                        addMessage(`${npc.userData.plot.userData.name} stole from ${stolenFrom}!`, 'steal');
+                        AudioSystem.play('steal');
+                    }
+                    npc.userData.targetUnit = null;
+                    npc.userData.stealPlot = null;
+                }
+                
+                if (npc.userData.state === 'returning' && npc.userData.heldUnit) {
+                    const plot = npc.userData.plot;
+                    const slot = plot.userData.displaySlots.find(s => !s.occupied);
+                    
+                    if (slot) {
+                        const unit = npc.userData.heldUnit;
+                        unit.position.set(
+                            plot.position.x + slot.x,
+                            1,
+                            plot.position.z + slot.z
+                        );
+                        slot.occupied = true;
+                        slot.unit = unit;
+                        plot.userData.units.push(unit);
+                        plot.userData.income += unit.userData.income;
+                        unit.userData.owner = npc;
+                        npc.userData.heldUnit = null;
+                        addMessage(`${plot.userData.name} placed ${unit.userData.name}!`, 'place');
+                    }
+                }
+                
+                npc.userData.state = 'idle';
+                npc.userData.target = null;
+            }
+        }
+
+        function updateIncome() {
+            if (Date.now() - lastIncome > CONFIG.INCOME_TICK) {
+                lastIncome = Date.now();
+                
+                // Player income (with rebirth multiplier)
+                const playerPlot = plots[0];
+                if (playerPlot.userData.income > 0) {
+                    playerCash += Math.floor(playerPlot.userData.income * incomeMultiplier);
+                    AudioSystem.play('coin');
+                }
+                
+                // NPC income
+                npcs.forEach(npc => {
+                    const plot = npc.userData.plot;
+                    npc.userData.cash += plot.userData.income;
+                });
+            }
+        }
+
+        function updateShield() {
+            const btn = document.getElementById('shieldBtn');
+            const now = Date.now();
+            const playerPlot = plots[0];
+            
+            if (shieldActive) {
+                const remaining = CONFIG.SHIELD_DURATION - (now - lastShieldTime);
+                if (remaining <= 0) {
+                    shieldActive = false;
+                    playerPlot.userData.shieldActive = false;
+                    playerPlot.userData.shield.material.opacity = 0;
+                    btn.classList.remove('active');
+                    btn.innerHTML = '🛡️<br>SHIELD';
+                    shieldCooldown = now;
+                } else {
+                    btn.innerHTML = `🛡️<br>${Math.ceil(remaining / 1000)}s`;
+                    playerPlot.userData.shield.material.opacity = 0.3 + Math.sin(now * 0.01) * 0.1;
+                }
+            } else if (shieldCooldown > 0) {
+                const coolRemaining = CONFIG.SHIELD_COOLDOWN - (now - shieldCooldown);
+                if (coolRemaining <= 0) {
+                    shieldCooldown = 0;
+                    btn.disabled = false;
+                    btn.innerHTML = '🛡️<br>SHIELD';
+                } else {
+                    btn.disabled = true;
+                    btn.innerHTML = `⏳<br>${Math.ceil(coolRemaining / 1000)}s`;
+                }
+            }
+        }
+
+        function activateShield() {
+            if (shieldActive || shieldCooldown > 0) return;
+            
+            shieldActive = true;
+            lastShieldTime = Date.now();
+            
+            const playerPlot = plots[0];
+            playerPlot.userData.shieldActive = true;
+            playerPlot.userData.shield.material.opacity = 0.4;
+            
+            document.getElementById('shieldBtn').classList.add('active');
+            AudioSystem.play('shield');
+            addMessage('Shield activated! Your base is protected!', 'place');
+        }
+
+        function checkInteractions() {
+            nearbyInteractable = null;
+            
+            // Check conveyor units
+            conveyorUnits.forEach(unit => {
+                const dist = player.position.distanceTo(unit.position);
+                if (dist < 3 && !heldUnit) {
+                    nearbyInteractable = { type: 'buy', unit: unit };
+                }
+            });
+            
+            // Check player plot for placing
+            const playerPlot = plots[0];
+            const distToPlot = player.position.distanceTo(playerPlot.position);
+            if (distToPlot < 10 && heldUnit) {
+                nearbyInteractable = { type: 'place', plot: playerPlot };
+            }
+            
+            // Check other plots for stealing
+            for (let i = 1; i < plots.length; i++) {
+                const plot = plots[i];
+                const dist = player.position.distanceTo(plot.position);
+                
+                if (dist < 12 && !heldUnit && plot.userData.units.length > 0) {
+                    // Find nearest unit
+                    let nearestUnit = null;
+                    let nearestDist = Infinity;
+                    
+                    plot.userData.units.forEach(unit => {
+                        const d = player.position.distanceTo(unit.position);
+                        if (d < nearestDist) {
+                            nearestDist = d;
+                            nearestUnit = unit;
+                        }
+                    });
+                    
+                    if (nearestUnit && nearestDist < 3) {
+                        if (plot.userData.shieldActive) {
+                            nearbyInteractable = { type: 'shielded', plot: plot };
+                        } else {
+                            nearbyInteractable = { type: 'steal', unit: nearestUnit, plot: plot };
+                        }
+                    }
+                }
+            }
+            
+            // Update interaction UI
+            const interactEl = document.getElementById('interaction');
+            const previewEl = document.getElementById('unitPreview');
+            
+            if (nearbyInteractable) {
+                interactEl.classList.remove('hidden');
+                
+                if (nearbyInteractable.type === 'buy') {
+                    const unit = nearbyInteractable.unit;
+                    interactEl.innerHTML = `Press <span class="key">E</span> to BUY ($${unit.userData.price})`;
+                    showUnitPreview(unit);
+                } else if (nearbyInteractable.type === 'place') {
+                    interactEl.innerHTML = `Press <span class="key">E</span> to PLACE`;
+                    previewEl.classList.add('hidden');
+                } else if (nearbyInteractable.type === 'steal') {
+                    interactEl.innerHTML = `Press <span class="key">E</span> to STEAL`;
+                    showUnitPreview(nearbyInteractable.unit);
+                } else if (nearbyInteractable.type === 'shielded') {
+                    interactEl.innerHTML = `⛔ SHIELDED - Cannot steal!`;
+                    previewEl.classList.add('hidden');
+                }
+            } else {
+                interactEl.classList.add('hidden');
+                previewEl.classList.add('hidden');
+            }
+        }
+
+        function showUnitPreview(unit) {
+            const el = document.getElementById('unitPreview');
+            el.classList.remove('hidden');
+            
+            document.getElementById('previewName').textContent = unit.userData.name;
+            document.getElementById('previewName').className = `rarity-${unit.userData.rarity}`;
+            document.getElementById('previewRarity').textContent = unit.userData.rarityData.name;
+            document.getElementById('previewRarity').className = `rarity-${unit.userData.rarity}`;
+            document.getElementById('previewPrice').textContent = `$${unit.userData.price}`;
+            document.getElementById('previewIncome').textContent = `$${unit.userData.income}/s`;
+        }
+
+        function handleInteraction() {
+            if (!nearbyInteractable) return;
+            
+            if (nearbyInteractable.type === 'buy') {
+                buyUnit(nearbyInteractable.unit);
+            } else if (nearbyInteractable.type === 'place') {
+                placeUnit(nearbyInteractable.plot);
+            } else if (nearbyInteractable.type === 'steal') {
+                stealUnit(nearbyInteractable.unit, nearbyInteractable.plot);
+            }
+        }
+
+        function buyUnit(unit) {
+            if (playerCash < unit.userData.price) {
+                addMessage('Not enough cash!', 'steal');
+                AudioSystem.play('error');
+                return;
+            }
+            
+            playerCash -= unit.userData.price;
+            conveyorUnits.splice(conveyorUnits.indexOf(unit), 1);
+            heldUnit = unit;
+            unit.userData.onConveyor = false;
+            
+            document.getElementById('holding').classList.remove('hidden');
+            document.getElementById('holdingName').textContent = unit.userData.name;
+            document.getElementById('holdingName').className = `holding-name rarity-${unit.userData.rarity}`;
+            
+            addMessage(`Bought ${unit.userData.name}!`, 'buy');
+            AudioSystem.play('buy');
+        }
+
+        function placeUnit(plot) {
+            if (!heldUnit) return;
+            
+            const slot = plot.userData.displaySlots.find(s => !s.occupied);
+            if (!slot) {
+                addMessage('No empty slots!', 'steal');
+                AudioSystem.play('error');
+                return;
+            }
+            
+            const unit = heldUnit;
+            unit.position.set(
+                plot.position.x + slot.x,
+                1,
+                plot.position.z + slot.z
+            );
+            slot.occupied = true;
+            slot.unit = unit;
+            plot.userData.units.push(unit);
+            plot.userData.income += unit.userData.income;
+            unit.userData.owner = 'player';
+            
+            heldUnit = null;
+            document.getElementById('holding').classList.add('hidden');
+            
+            addMessage(`Placed ${unit.userData.name}! (+$${unit.userData.income}/s)`, 'place');
+            AudioSystem.play('place');
+        }
+
+        function stealUnit(unit, plot) {
+            if (plot.userData.shieldActive) {
+                addMessage('Cannot steal - Shield active!', 'steal');
+                AudioSystem.play('error');
+                return;
+            }
+            
+            const idx = plot.userData.units.indexOf(unit);
+            plot.userData.units.splice(idx, 1);
+            
+            // Free slot
+            plot.userData.displaySlots.forEach(slot => {
+                if (slot.unit === unit) {
+                    slot.occupied = false;
+                    slot.unit = null;
+                }
+            });
+            
+            plot.userData.income -= unit.userData.income;
+            heldUnit = unit;
+            
+            document.getElementById('holding').classList.remove('hidden');
+            document.getElementById('holdingName').textContent = unit.userData.name;
+            document.getElementById('holdingName').className = `holding-name rarity-${unit.userData.rarity}`;
+            
+            addMessage(`STOLEN ${unit.userData.name} from ${plot.userData.name}!`, 'steal');
+            AudioSystem.play('steal');
+        }
+
+        function dropUnit() {
+            if (!heldUnit) return;
+            
+            heldUnit.position.copy(player.position);
+            heldUnit.position.y = 1;
+            
+            // Add back to conveyor units (can be picked up again)
+            conveyorUnits.push(heldUnit);
+            heldUnit.userData.onConveyor = true;
+            
+            heldUnit = null;
+            document.getElementById('holding').classList.add('hidden');
+            
+            addMessage('Dropped unit!', 'place');
+        }
+
+        // ============== WEAPONS & TRAPS ==============
+        function selectWeapon(weapon) {
+            selectedWeapon = weapon;
+            document.querySelectorAll('.weapon-slot').forEach(slot => {
+                slot.classList.toggle('selected', slot.dataset.weapon === weapon);
+            });
+        }
+        
+        function useWeapon() {
+            const now = Date.now();
+            if (playerStunned > 0) return;
+            
+            if (selectedWeapon === 'baton') {
+                if (now - lastAttackTime < CONFIG.BATON_COOLDOWN) return;
+                lastAttackTime = now;
+                swingBaton();
+            } else if (selectedWeapon === 'launcher') {
+                if (now - lastAttackTime < CONFIG.LAUNCHER_COOLDOWN) return;
+                lastAttackTime = now;
+                fireLauncher();
+            } else if (selectedWeapon === 'trap') {
+                placeTrap();
+            }
+        }
+        
+        function swingBaton() {
+            AudioSystem.play('swing');
+            isSwinging = true;
+            
+            // Check for hits in front of player
+            const forward = new THREE.Vector3(
+                -Math.sin(player.rotation.y),
+                0,
+                -Math.cos(player.rotation.y)
+            );
+            
+            // Check NPCs
+            npcs.forEach(npc => {
+                const toNpc = new THREE.Vector3().subVectors(npc.position, player.position);
+                toNpc.y = 0;
+                const dist = toNpc.length();
+                
+                if (dist < CONFIG.BATON_RANGE) {
+                    // Check if in front arc
+                    toNpc.normalize();
+                    const dot = forward.dot(toNpc);
+                    if (dot > 0.5) { // ~60 degree arc
+                        hitTarget(npc, 'npc');
+                    }
+                }
+            });
+            
+            // Visual feedback - create swing effect
+            createSwingEffect();
+            
+            setTimeout(() => { isSwinging = false; }, 200);
+        }
+        
+        function createSwingEffect() {
+            const swingGeo = new THREE.TorusGeometry(1.5, 0.1, 4, 16, Math.PI);
+            const swingMat = new THREE.MeshBasicMaterial({ 
+                color: 0xffeb3b, 
+                transparent: true, 
+                opacity: 0.7 
+            });
+            const swing = new THREE.Mesh(swingGeo, swingMat);
+            swing.position.copy(player.position);
+            swing.position.y = 1.5;
+            swing.rotation.y = player.rotation.y;
+            swing.rotation.x = Math.PI / 2;
+            scene.add(swing);
+            
+            // Animate and remove
+            let alpha = 0.7;
+            const animateSwing = () => {
+                alpha -= 0.1;
+                swing.material.opacity = alpha;
+                swing.scale.multiplyScalar(1.15);
+                if (alpha > 0) {
+                    requestAnimationFrame(animateSwing);
+                } else {
+                    scene.remove(swing);
+                }
+            };
+            animateSwing();
+        }
+        
+        function fireLauncher() {
+            AudioSystem.play('launch');
+            
+            // Create projectile
+            const projGeo = new THREE.SphereGeometry(0.3, 8, 8);
+            const projMat = new THREE.MeshStandardMaterial({ 
+                color: 0xff6b9d,
+                emissive: 0xff6b9d,
+                emissiveIntensity: 0.5
+            });
+            const projectile = new THREE.Mesh(projGeo, projMat);
+            
+            projectile.position.copy(player.position);
+            projectile.position.y = 1.5;
+            
+            // Direction based on player facing
+            const direction = new THREE.Vector3(
+                -Math.sin(player.rotation.y),
+                0,
+                -Math.cos(player.rotation.y)
+            );
+            
+            projectile.userData = {
+                direction: direction,
+                speed: CONFIG.PROJECTILE_SPEED,
+                owner: 'player',
+                distance: 0
+            };
+            
+            scene.add(projectile);
+            projectiles.push(projectile);
+        }
+        
+        function placeTrap() {
+            if (playerTraps.length >= CONFIG.MAX_TRAPS) {
+                addMessage('Max traps reached! (5/5)', 'steal');
+                AudioSystem.play('error');
+                return;
+            }
+            
+            // Check if near player's plot
+            const playerPlot = plots[0];
+            const distToPlot = player.position.distanceTo(playerPlot.position);
+            if (distToPlot > 15) {
+                addMessage('Place traps near your base!', 'steal');
+                AudioSystem.play('error');
+                return;
+            }
+            
+            AudioSystem.play('trap');
+            
+            // Create trap mesh
+            const trap = createTrapMesh();
+            trap.position.copy(player.position);
+            trap.position.y = 0.1;
+            
+            trap.userData = {
+                owner: 'player',
+                active: true
+            };
+            
+            scene.add(trap);
+            playerTraps.push(trap);
+            
+            addMessage(`Trap placed! (${CONFIG.MAX_TRAPS - playerTraps.length} left)`, 'place');
+            document.getElementById('trapCount').textContent = `${CONFIG.MAX_TRAPS - playerTraps.length}/${CONFIG.MAX_TRAPS}`;
+        }
+        
+        function createTrapMesh() {
+            const group = new THREE.Group();
+            
+            // Base plate
+            const baseGeo = new THREE.CylinderGeometry(0.8, 0.8, 0.1, 16);
+            const baseMat = new THREE.MeshStandardMaterial({ color: 0x444444 });
+            const base = new THREE.Mesh(baseGeo, baseMat);
+            base.position.y = 0.05;
+            group.add(base);
+            
+            // Spikes
+            for (let i = 0; i < 8; i++) {
+                const spikeGeo = new THREE.ConeGeometry(0.1, 0.4, 4);
+                const spikeMat = new THREE.MeshStandardMaterial({ color: 0xff4444 });
+                const spike = new THREE.Mesh(spikeGeo, spikeMat);
+                const angle = (i / 8) * Math.PI * 2;
+                spike.position.set(Math.cos(angle) * 0.5, 0.3, Math.sin(angle) * 0.5);
+                group.add(spike);
+            }
+            
+            // Center piece
+            const centerGeo = new THREE.TorusGeometry(0.3, 0.05, 8, 16);
+            const centerMat = new THREE.MeshStandardMaterial({ color: 0xff6b9d });
+            const center = new THREE.Mesh(centerGeo, centerMat);
+            center.rotation.x = Math.PI / 2;
+            center.position.y = 0.15;
+            group.add(center);
+            
+            return group;
+        }
+        
+        function hitTarget(target, type) {
+            AudioSystem.play('hit');
+            
+            if (type === 'npc') {
+                // If NPC is holding a unit, make them drop it
+                if (target.userData.heldUnit) {
+                    const unit = target.userData.heldUnit;
+                    unit.position.copy(target.position);
+                    unit.position.y = 1;
+                    conveyorUnits.push(unit);
+                    unit.userData.onConveyor = true;
+                    target.userData.heldUnit = null;
+                    addMessage(`${target.userData.plot.userData.name} dropped their unit!`, 'steal');
+                }
+                
+                // Stun briefly
+                target.userData.stunned = 500;
+            }
+            
+            // Create hit effect
+            createHitEffect(target.position);
+        }
+        
+        function createHitEffect(position) {
+            const hitGeo = new THREE.SphereGeometry(0.5, 8, 8);
+            const hitMat = new THREE.MeshBasicMaterial({ 
+                color: 0xffff00, 
+                transparent: true, 
+                opacity: 0.8 
+            });
+            const hit = new THREE.Mesh(hitGeo, hitMat);
+            hit.position.copy(position);
+            hit.position.y = 1.5;
+            scene.add(hit);
+            
+            // Animate
+            let alpha = 0.8;
+            const animateHit = () => {
+                alpha -= 0.1;
+                hit.material.opacity = alpha;
+                hit.scale.multiplyScalar(1.2);
+                if (alpha > 0) {
+                    requestAnimationFrame(animateHit);
+                } else {
+                    scene.remove(hit);
+                }
+            };
+            animateHit();
+        }
+        
+        function updateWeapons(delta) {
+            // Update cooldown bar
+            const now = Date.now();
+            let cooldown = 0;
+            let maxCooldown = CONFIG.BATON_COOLDOWN;
+            
+            if (selectedWeapon === 'launcher') {
+                maxCooldown = CONFIG.LAUNCHER_COOLDOWN;
+            }
+            
+            const elapsed = now - lastAttackTime;
+            if (elapsed < maxCooldown) {
+                cooldown = 1 - (elapsed / maxCooldown);
+            }
+            
+            document.querySelector('#weaponCooldown .fill').style.width = `${(1 - cooldown) * 100}%`;
+        }
+        
+        function updateProjectiles(delta) {
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                const proj = projectiles[i];
+                
+                // Move projectile
+                proj.position.x += proj.userData.direction.x * proj.userData.speed;
+                proj.position.z += proj.userData.direction.z * proj.userData.speed;
+                proj.userData.distance += proj.userData.speed;
+                
+                // Check for NPC collision
+                let hit = false;
+                npcs.forEach(npc => {
+                    const dist = proj.position.distanceTo(npc.position);
+                    if (dist < 1.5) {
+                        hitTarget(npc, 'npc');
+                        hit = true;
+                    }
+                });
+                
+                // Remove if hit or out of range
+                if (hit || proj.userData.distance > CONFIG.LAUNCHER_RANGE) {
+                    scene.remove(proj);
+                    projectiles.splice(i, 1);
+                }
+            }
+        }
+        
+        function updateTraps() {
+            // Check if NPCs step on player traps
+            playerTraps.forEach((trap, index) => {
+                if (!trap.userData.active) return;
+                
+                npcs.forEach(npc => {
+                    const dist = npc.position.distanceTo(trap.position);
+                    if (dist < CONFIG.TRAP_RADIUS && npc.userData.stunned <= 0) {
+                        // NPC triggered trap!
+                        npc.userData.stunned = CONFIG.TRAP_STUN_DURATION;
+                        AudioSystem.play('stun');
+                        addMessage(`${npc.userData.plot.userData.name} hit your trap!`, 'steal');
+                        
+                        // If holding unit, drop it
+                        if (npc.userData.heldUnit) {
+                            const unit = npc.userData.heldUnit;
+                            unit.position.copy(npc.position);
+                            unit.position.y = 1;
+                            conveyorUnits.push(unit);
+                            unit.userData.onConveyor = true;
+                            npc.userData.heldUnit = null;
+                        }
+                        
+                        // Create stun effect
+                        createStunEffect(npc.position);
+                        
+                        // Remove trap after triggering - trap is consumed
+                        trap.userData.active = false;
+                        scene.remove(trap);
+                        playerTraps.splice(index, 1);
+                        // Traps are consumable - you get that slot back
+                        document.getElementById('trapCount').textContent = `${CONFIG.MAX_TRAPS - playerTraps.length}/${CONFIG.MAX_TRAPS}`;
+                    }
+                });
+            });
+            
+            // Animate active traps
+            playerTraps.forEach(trap => {
+                if (trap.userData.active) {
+                    trap.rotation.y += 0.02;
+                }
+            });
+        }
+        
+        function createStunEffect(position) {
+            // Create electric effect
+            for (let i = 0; i < 8; i++) {
+                const sparkGeo = new THREE.BoxGeometry(0.1, 0.5, 0.1);
+                const sparkMat = new THREE.MeshBasicMaterial({ 
+                    color: 0xffff00, 
+                    transparent: true, 
+                    opacity: 1 
+                });
+                const spark = new THREE.Mesh(sparkGeo, sparkMat);
+                spark.position.copy(position);
+                spark.position.y = 1 + Math.random() * 2;
+                spark.position.x += (Math.random() - 0.5) * 2;
+                spark.position.z += (Math.random() - 0.5) * 2;
+                spark.rotation.z = Math.random() * Math.PI;
+                scene.add(spark);
+                
+                // Animate
+                let alpha = 1;
+                const animateSpark = () => {
+                    alpha -= 0.1;
+                    spark.material.opacity = alpha;
+                    spark.position.y += 0.1;
+                    if (alpha > 0) {
+                        requestAnimationFrame(animateSpark);
+                    } else {
+                        scene.remove(spark);
+                    }
+                };
+                setTimeout(animateSpark, i * 50);
+            }
+        }
+
+        // ============== GEAR SHOP & REBIRTH ==============
+        function toggleShop() {
+            shopOpen = !shopOpen;
+            document.getElementById('shopModal').classList.toggle('hidden', !shopOpen);
+            if (shopOpen) {
+                renderShop();
+                // Release pointer lock when shop opens
+                if (isPointerLocked) {
+                    document.exitPointerLock();
+                }
+            }
+        }
+        
+        function renderShop() {
+            const grid = document.getElementById('gearGrid');
+            grid.innerHTML = '';
+            
+            GEAR_ITEMS.forEach(gear => {
+                const owned = playerGear.some(g => g && g.id === gear.id);
+                const locked = gear.tier > unlockedTier;
+                const canAfford = playerCash >= gear.price;
+                
+                const item = document.createElement('div');
+                item.className = `gear-item ${locked ? 'locked' : ''} ${owned ? 'owned' : ''}`;
+                item.innerHTML = `
+                    <div class="gear-icon">${gear.icon}</div>
+                    <div class="gear-name">${gear.name}</div>
+                    <div class="gear-desc">${gear.desc}</div>
+                    <div class="gear-price">${owned ? '✓ OWNED' : (locked ? '🔒 LOCKED' : `$${gear.price}`)}</div>
+                    <div class="gear-tier tier-${gear.tier}">Tier ${gear.tier}</div>
+                `;
+                
+                if (!locked && !owned) {
+                    item.onclick = () => buyGear(gear);
+                    if (!canAfford) {
+                        item.style.opacity = '0.6';
+                    }
+                }
+                
+                grid.appendChild(item);
+            });
+        }
+        
+        function buyGear(gear) {
+            if (playerCash < gear.price) {
+                addMessage('Not enough cash!', 'steal');
+                AudioSystem.play('error');
+                return;
+            }
+            
+            // Find empty slot
+            const emptySlot = playerGear.findIndex(g => g === null);
+            if (emptySlot === -1) {
+                addMessage('Gear inventory full! (4 max)', 'steal');
+                AudioSystem.play('error');
+                return;
+            }
+            
+            playerCash -= gear.price;
+            playerGear[emptySlot] = { ...gear, count: 1 };
+            AudioSystem.play('purchase');
+            addMessage(`Bought ${gear.name}!`, 'buy');
+            
+            renderShop();
+            updateGearBar();
+        }
+        
+        function updateGearBar() {
+            const slots = document.querySelectorAll('.gear-slot');
+            slots.forEach((slot, i) => {
+                const gear = playerGear[i];
+                if (gear) {
+                    slot.classList.remove('empty');
+                    slot.innerHTML = `
+                        ${gear.icon}
+                        <span class="gear-hotkey">${i + 4}</span>
+                        <div class="gear-cooldown-overlay" style="height: ${(gearCooldowns[i] / gear.cooldown) * 100}%"></div>
+                    `;
+                } else {
+                    slot.classList.add('empty');
+                    slot.innerHTML = `<span class="gear-hotkey">${i + 4}</span>`;
+                }
+            });
+        }
+        
+        function useGear(slot) {
+            if (shopOpen) return;
+            const gear = playerGear[slot];
+            if (!gear) return;
+            
+            // Can't use gear while holding a unit
+            if (heldUnit) {
+                addMessage("Can't use gear while holding a unit!", 'steal');
+                AudioSystem.play('error');
+                return;
+            }
+            
+            // Check cooldown
+            if (gearCooldowns[slot] > 0) {
+                addMessage('Gear on cooldown!', 'steal');
+                AudioSystem.play('error');
+                return;
+            }
+            
+            // Use the gear
+            executeGear(gear, slot);
+        }
+        
+        function executeGear(gear, slot) {
+            AudioSystem.play('gear');
+            gearCooldowns[slot] = gear.cooldown;
+            
+            switch(gear.type) {
+                case 'speed':
+                    activeEffects.speedBoost = CONFIG.SPEED_BOOST_DURATION;
+                    addMessage('Speed Boost activated!', 'buy');
+                    showActiveGear('⚡', 'Speed Boost', CONFIG.SPEED_BOOST_DURATION);
+                    break;
+                    
+                case 'speed2':
+                    activeEffects.speedBoost = CONFIG.SPEED_BOOST_DURATION;
+                    CONFIG.SPEED_BOOST_MULT = 3.0; // Temporary upgrade
+                    addMessage('MEGA Speed activated!', 'buy');
+                    showActiveGear('🚀', 'Mega Speed', CONFIG.SPEED_BOOST_DURATION);
+                    setTimeout(() => { CONFIG.SPEED_BOOST_MULT = 2.0; }, CONFIG.SPEED_BOOST_DURATION);
+                    break;
+                    
+                case 'stun':
+                    throwStunGrenade(CONFIG.STUN_GRENADE_RADIUS, CONFIG.STUN_GRENADE_DURATION);
+                    break;
+                    
+                case 'stun2':
+                    throwStunGrenade(CONFIG.STUN_GRENADE_RADIUS * 1.5, CONFIG.STUN_GRENADE_DURATION * 1.5);
+                    break;
+                    
+                case 'decoy':
+                    spawnDecoy();
+                    break;
+                    
+                case 'trap':
+                    // Give extra trap placement
+                    if (playerTraps.length < CONFIG.MAX_TRAPS + 1) {
+                        placeTrap();
+                    } else {
+                        addMessage('Too many traps!', 'steal');
+                        gearCooldowns[slot] = 0; // Refund cooldown
+                    }
+                    break;
+                    
+                case 'shield':
+                    player.userData.personalShield = true;
+                    addMessage('Personal Shield active!', 'buy');
+                    showActiveGear('🛡️', 'Personal Shield', 30000);
+                    break;
+                    
+                case 'magnet':
+                    activateMagnet();
+                    break;
+                    
+                case 'teleport':
+                    teleportForward();
+                    break;
+                    
+                case 'freeze':
+                    freezeAllNPCs();
+                    break;
+                    
+                case 'ghost':
+                    activateGhostMode();
+                    break;
+                    
+                case 'yoink':
+                    activateYoink();
+                    break;
+            }
+            
+            // Remove single-use gear after use
+            playerGear[slot] = null;
+            updateGearBar();
+        }
+        
+        function showActiveGear(icon, name, duration) {
+            const indicator = document.getElementById('activeGearIndicator');
+            indicator.classList.remove('hidden');
+            indicator.querySelector('.gear-emoji').textContent = icon;
+            indicator.querySelector('.gear-text').textContent = name;
+            
+            let remaining = duration;
+            const updateTimer = () => {
+                remaining -= 100;
+                indicator.querySelector('.timer').textContent = (remaining / 1000).toFixed(1) + 's';
+                if (remaining > 0) {
+                    setTimeout(updateTimer, 100);
+                } else {
+                    indicator.classList.add('hidden');
+                }
+            };
+            updateTimer();
+        }
+        
+        function throwStunGrenade(radius, duration) {
+            // Create grenade effect at player position
+            const pos = player.position.clone();
+            pos.y = 0.5;
+            
+            // Visual explosion
+            const explosionGeo = new THREE.SphereGeometry(radius, 16, 16);
+            const explosionMat = new THREE.MeshBasicMaterial({ 
+                color: 0xffff00, 
+                transparent: true, 
+                opacity: 0.5,
+                side: THREE.DoubleSide
+            });
+            const explosion = new THREE.Mesh(explosionGeo, explosionMat);
+            explosion.position.copy(pos);
+            scene.add(explosion);
+            
+            // Stun nearby NPCs
+            npcs.forEach(npc => {
+                const dist = npc.position.distanceTo(pos);
+                if (dist < radius) {
+                    npc.userData.stunned = duration;
+                    if (npc.userData.heldUnit) {
+                        const unit = npc.userData.heldUnit;
+                        unit.position.copy(npc.position);
+                        unit.position.y = 1;
+                        conveyorUnits.push(unit);
+                        unit.userData.onConveyor = true;
+                        npc.userData.heldUnit = null;
+                    }
+                    createStunEffect(npc.position);
+                }
+            });
+            
+            addMessage('Stun Grenade deployed!', 'buy');
+            AudioSystem.play('stun');
+            
+            // Fade out explosion
+            let alpha = 0.5;
+            const fadeExplosion = () => {
+                alpha -= 0.05;
+                explosion.material.opacity = alpha;
+                explosion.scale.multiplyScalar(1.05);
+                if (alpha > 0) {
+                    requestAnimationFrame(fadeExplosion);
+                } else {
+                    scene.remove(explosion);
+                }
+            };
+            fadeExplosion();
+        }
+        
+        function spawnDecoy() {
+            // Create a fake player
+            const decoy = createDecoyMesh();
+            decoy.position.copy(player.position);
+            decoy.position.x += (Math.random() - 0.5) * 3;
+            decoy.position.z += (Math.random() - 0.5) * 3;
+            decoy.rotation.y = Math.random() * Math.PI * 2;
+            
+            decoy.userData = {
+                lifetime: CONFIG.DECOY_DURATION,
+                wanderTarget: null,
+                wanderTimer: 0
+            };
+            
+            scene.add(decoy);
+            decoys.push(decoy);
+            
+            addMessage('Decoy deployed!', 'buy');
+        }
+        
+        function createDecoyMesh() {
+            const decoy = new THREE.Group();
+            
+            // Body (slightly transparent)
+            const bodyGeo = new THREE.BoxGeometry(1.2, 1.8, 0.8);
+            const bodyMat = new THREE.MeshStandardMaterial({ 
+                color: 0x2196f3, 
+                transparent: true, 
+                opacity: 0.7 
+            });
+            const body = new THREE.Mesh(bodyGeo, bodyMat);
+            body.position.y = 1.4;
+            decoy.add(body);
+            
+            // Head
+            const headGeo = new THREE.BoxGeometry(1, 1, 1);
+            const headMat = new THREE.MeshStandardMaterial({ 
+                color: 0xffcc99, 
+                transparent: true, 
+                opacity: 0.7 
+            });
+            const head = new THREE.Mesh(headGeo, headMat);
+            head.position.y = 2.8;
+            decoy.add(head);
+            
+            // Hologram effect ring
+            const ringGeo = new THREE.TorusGeometry(1, 0.05, 8, 32);
+            const ringMat = new THREE.MeshBasicMaterial({ color: 0x00ffff, transparent: true, opacity: 0.5 });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.position.y = 0.1;
+            ring.rotation.x = Math.PI / 2;
+            decoy.add(ring);
+            
+            return decoy;
+        }
+        
+        function updateDecoys(delta) {
+            for (let i = decoys.length - 1; i >= 0; i--) {
+                const decoy = decoys[i];
+                decoy.userData.lifetime -= delta * 1000;
+                
+                if (decoy.userData.lifetime <= 0) {
+                    scene.remove(decoy);
+                    decoys.splice(i, 1);
+                    continue;
+                }
+                
+                // Wander behavior
+                decoy.userData.wanderTimer -= delta * 1000;
+                if (decoy.userData.wanderTimer <= 0 || !decoy.userData.wanderTarget) {
+                    decoy.userData.wanderTarget = new THREE.Vector3(
+                        decoy.position.x + (Math.random() - 0.5) * 10,
+                        0,
+                        decoy.position.z + (Math.random() - 0.5) * 10
+                    );
+                    decoy.userData.wanderTimer = 2000;
+                }
+                
+                // Move toward target
+                const dir = new THREE.Vector3().subVectors(decoy.userData.wanderTarget, decoy.position);
+                dir.y = 0;
+                if (dir.length() > 0.5) {
+                    dir.normalize();
+                    decoy.position.x += dir.x * 0.08;
+                    decoy.position.z += dir.z * 0.08;
+                    decoy.rotation.y = Math.atan2(dir.x, dir.z);
+                }
+                
+                // Pulse effect
+                const pulse = 0.7 + Math.sin(Date.now() * 0.01) * 0.1;
+                decoy.children.forEach(child => {
+                    if (child.material) child.material.opacity = pulse;
+                });
+            }
+        }
+        
+        function activateMagnet() {
+            // Pull nearby dropped units toward player
+            const range = 15;
+            let pulled = 0;
+            
+            conveyorUnits.forEach(unit => {
+                if (!unit.userData.onConveyor) return; // Only pull dropped units
+                const dist = unit.position.distanceTo(player.position);
+                if (dist < range && dist > 2) {
+                    // Move unit toward player
+                    const dir = new THREE.Vector3().subVectors(player.position, unit.position);
+                    dir.normalize();
+                    unit.position.x += dir.x * 5;
+                    unit.position.z += dir.z * 5;
+                    pulled++;
+                }
+            });
+            
+            addMessage(`Magnet pulled ${pulled} units!`, 'buy');
+        }
+        
+        function teleportForward() {
+            const distance = 10;
+            const forward = new THREE.Vector3(
+                -Math.sin(player.rotation.y),
+                0,
+                -Math.cos(player.rotation.y)
+            );
+            
+            player.position.x += forward.x * distance;
+            player.position.z += forward.z * distance;
+            
+            // Boundary check
+            player.position.x = Math.max(-44, Math.min(44, player.position.x));
+            player.position.z = Math.max(-44, Math.min(44, player.position.z));
+            
+            // Visual effect
+            createTeleportEffect(player.position);
+            addMessage('Teleported!', 'buy');
+        }
+        
+        function createTeleportEffect(pos) {
+            for (let i = 0; i < 20; i++) {
+                const particleGeo = new THREE.BoxGeometry(0.2, 0.2, 0.2);
+                const particleMat = new THREE.MeshBasicMaterial({ 
+                    color: 0x00ffff, 
+                    transparent: true, 
+                    opacity: 1 
+                });
+                const particle = new THREE.Mesh(particleGeo, particleMat);
+                particle.position.copy(pos);
+                particle.position.y = Math.random() * 3;
+                particle.position.x += (Math.random() - 0.5) * 2;
+                particle.position.z += (Math.random() - 0.5) * 2;
+                scene.add(particle);
+                
+                let alpha = 1;
+                const animateParticle = () => {
+                    alpha -= 0.05;
+                    particle.material.opacity = alpha;
+                    particle.position.y += 0.1;
+                    particle.rotation.x += 0.2;
+                    particle.rotation.y += 0.2;
+                    if (alpha > 0) {
+                        requestAnimationFrame(animateParticle);
+                    } else {
+                        scene.remove(particle);
+                    }
+                };
+                setTimeout(animateParticle, i * 30);
+            }
+        }
+        
+        function freezeAllNPCs() {
+            npcs.forEach(npc => {
+                npc.userData.stunned = 5000; // 5 second freeze
+                createStunEffect(npc.position);
+            });
+            addMessage('All NPCs frozen!', 'buy');
+            AudioSystem.play('stun');
+        }
+        
+        function activateGhostMode() {
+            player.userData.ghostMode = true;
+            player.children.forEach(child => {
+                if (child.material) {
+                    child.material.transparent = true;
+                    child.material.opacity = 0.3;
+                }
+            });
+            
+            showActiveGear('👻', 'Ghost Mode', 5000);
+            addMessage('Ghost Mode active!', 'buy');
+            
+            setTimeout(() => {
+                player.userData.ghostMode = false;
+                player.children.forEach(child => {
+                    if (child.material) {
+                        child.material.opacity = 1;
+                    }
+                });
+            }, 5000);
+        }
+        
+        function activateYoink() {
+            // Steal at range - find nearest NPC unit
+            let nearestUnit = null;
+            let nearestDist = 15;
+            let sourcePlot = null;
+            
+            plots.forEach((plot, i) => {
+                if (i === 0) return; // Skip player plot
+                if (plot.userData.shieldActive) return;
+                
+                plot.userData.units.forEach(unit => {
+                    const dist = unit.position.distanceTo(player.position);
+                    if (dist < nearestDist) {
+                        nearestDist = dist;
+                        nearestUnit = unit;
+                        sourcePlot = plot;
+                    }
+                });
+            });
+            
+            if (nearestUnit && sourcePlot) {
+                // Teleport unit to player
+                stealUnit(nearestUnit, sourcePlot);
+                addMessage(`Yoinked ${nearestUnit.userData.name}!`, 'steal');
+            } else {
+                addMessage('No units in range!', 'steal');
+            }
+        }
+        
+        function updateGearEffects(delta) {
+            // Update cooldowns
+            for (let i = 0; i < 4; i++) {
+                if (gearCooldowns[i] > 0) {
+                    gearCooldowns[i] -= delta * 1000;
+                    if (gearCooldowns[i] < 0) gearCooldowns[i] = 0;
+                }
+            }
+            updateGearBar();
+            
+            // Update speed boost
+            if (activeEffects.speedBoost > 0) {
+                activeEffects.speedBoost -= delta * 1000;
+            }
+        }
+        
+        // ============== REBIRTH SYSTEM ==============
+        function getRebirthCost() {
+            return CONFIG.REBIRTH_BASE_COST * Math.pow(CONFIG.REBIRTH_COST_MULT, rebirthLevel);
+        }
+        
+        function updateRebirthButton() {
+            const btn = document.getElementById('rebirthBtn');
+            const cost = getRebirthCost();
+            btn.disabled = playerCash < cost;
+            
+            // Update rebirth modal info
+            document.getElementById('rebirthCost').textContent = cost.toLocaleString();
+            document.getElementById('rebirthMultBonus').textContent = Math.round(CONFIG.REBIRTH_INCOME_BONUS * 100);
+            document.getElementById('rebirthTierUnlock').textContent = Math.min(unlockedTier + 1, 3);
+            document.getElementById('rebirthSlotBonus').textContent = CONFIG.REBIRTH_SLOTS_BONUS;
+            document.getElementById('rebirthLevel').textContent = rebirthLevel;
+        }
+        
+        function openRebirthModal() {
+            if (playerCash < getRebirthCost()) {
+                addMessage('Not enough cash for rebirth!', 'steal');
+                AudioSystem.play('error');
+                return;
+            }
+            document.getElementById('rebirthModal').classList.remove('hidden');
+            if (isPointerLocked) document.exitPointerLock();
+        }
+        
+        function closeRebirthModal() {
+            document.getElementById('rebirthModal').classList.add('hidden');
+        }
+        
+        function confirmRebirth() {
+            const cost = getRebirthCost();
+            if (playerCash < cost) return;
+            
+            AudioSystem.play('rebirth');
+            
+            // Apply rebirth bonuses
+            rebirthLevel++;
+            incomeMultiplier += CONFIG.REBIRTH_INCOME_BONUS;
+            unlockedTier = Math.min(unlockedTier + 1, 3);
+            baseSlots += CONFIG.REBIRTH_SLOTS_BONUS;
+            
+            // Reset progress
+            playerCash = 100;
+            
+            // Clear player's units
+            const playerPlot = plots[0];
+            playerPlot.userData.units.forEach(unit => {
+                scene.remove(unit);
+            });
+            playerPlot.userData.units = [];
+            playerPlot.userData.income = 0;
+            playerPlot.userData.displaySlots.forEach(slot => {
+                slot.occupied = false;
+                slot.unit = null;
+            });
+            
+            // Add extra slots based on rebirth
+            addExtraSlots(playerPlot);
+            
+            // Clear traps
+            playerTraps.forEach(trap => scene.remove(trap));
+            playerTraps = [];
+            document.getElementById('trapCount').textContent = `${CONFIG.MAX_TRAPS}/${CONFIG.MAX_TRAPS}`;
+            
+            // Clear gear
+            playerGear = [null, null, null, null];
+            gearCooldowns = [0, 0, 0, 0];
+            updateGearBar();
+            
+            // Reset held unit
+            if (heldUnit) {
+                scene.remove(heldUnit);
+                heldUnit = null;
+                document.getElementById('holding').classList.add('hidden');
+            }
+            
+            closeRebirthModal();
+            
+            addMessage(`🌟 REBIRTH ${rebirthLevel}! Income x${incomeMultiplier.toFixed(2)}`, 'buy');
+            addMessage(`Tier ${unlockedTier} gear unlocked!`, 'buy');
+            
+            // Visual celebration
+            createRebirthEffect();
+        }
+        
+        function addExtraSlots(plot) {
+            // Add new pedestals for extra slots
+            const existingSlots = plot.userData.displaySlots.length;
+            const newSlots = baseSlots - existingSlots;
+            
+            for (let i = 0; i < newSlots; i++) {
+                const pedGeo = new THREE.CylinderGeometry(1, 1.2, 0.5, 8);
+                const pedMat = new THREE.MeshStandardMaterial({ color: 0xffaa00 }); // Gold color for rebirth slots
+                const pedestal = new THREE.Mesh(pedGeo, pedMat);
+                
+                // Position new slots in a row behind existing ones
+                const col = (existingSlots + i) % 4;
+                const row = Math.floor((existingSlots + i) / 4);
+                const px = -4.5 + col * 3;
+                const pz = plot.position.z > 0 ? -3 - (row + 1) * 3 : 3 + (row + 1) * 3;
+                
+                pedestal.position.set(px, 0.75, pz);
+                pedestal.castShadow = true;
+                plot.add(pedestal);
+                
+                plot.userData.displaySlots.push({ x: px, z: pz, occupied: false, unit: null });
+            }
+        }
+        
+        function createRebirthEffect() {
+            // Golden particles rising
+            for (let i = 0; i < 50; i++) {
+                const particleGeo = new THREE.BoxGeometry(0.3, 0.3, 0.3);
+                const particleMat = new THREE.MeshBasicMaterial({ 
+                    color: 0xffd700, 
+                    transparent: true, 
+                    opacity: 1 
+                });
+                const particle = new THREE.Mesh(particleGeo, particleMat);
+                particle.position.copy(player.position);
+                particle.position.y = Math.random() * 2;
+                particle.position.x += (Math.random() - 0.5) * 5;
+                particle.position.z += (Math.random() - 0.5) * 5;
+                scene.add(particle);
+                
+                const speed = 0.1 + Math.random() * 0.1;
+                let alpha = 1;
+                const animateParticle = () => {
+                    alpha -= 0.02;
+                    particle.material.opacity = alpha;
+                    particle.position.y += speed;
+                    particle.rotation.x += 0.1;
+                    particle.rotation.y += 0.1;
+                    if (alpha > 0) {
+                        requestAnimationFrame(animateParticle);
+                    } else {
+                        scene.remove(particle);
+                    }
+                };
+                setTimeout(animateParticle, i * 40);
+            }
+        }
+
+        function updateCamera() {
+            // Orbit camera around player based on yaw/pitch
+            const targetX = player.position.x + Math.sin(cameraYaw) * Math.cos(cameraPitch) * cameraDistance;
+            const targetY = player.position.y + Math.sin(cameraPitch) * cameraDistance + 2;
+            const targetZ = player.position.z + Math.cos(cameraYaw) * Math.cos(cameraPitch) * cameraDistance;
+            
+            // Smooth follow
+            camera.position.x += (targetX - camera.position.x) * 0.12;
+            camera.position.y += (targetY - camera.position.y) * 0.12;
+            camera.position.z += (targetZ - camera.position.z) * 0.12;
+            
+            camera.lookAt(player.position.x, player.position.y + 2, player.position.z);
+        }
+
+        function updateEffects(time) {
+            // Rainbow effect for rainbow mutation units
+            [...conveyorUnits, ...plots.flatMap(p => p.userData.units)].forEach(unit => {
+                if (unit && unit.userData && unit.userData.isRainbow) {
+                    const hue = (time * 0.5) % 1;
+                    const color = new THREE.Color().setHSL(hue, 1, 0.5);
+                    unit.children.forEach(child => {
+                        if (child.material && !child.material.color.equals(new THREE.Color(0x000000))) {
+                            child.material.color = color;
+                        }
+                    });
+                }
+            });
+            
+            // Rotate units on display
+            plots.forEach(plot => {
+                plot.userData.units.forEach(unit => {
+                    unit.rotation.y += 0.005;
+                });
+            });
+        }
+
+        function updateUI() {
+            const playerPlot = plots[0];
+            
+            document.getElementById('cashValue').textContent = `$${Math.floor(playerCash)}`;
+            const baseIncome = playerPlot.userData.income;
+            const boostedIncome = Math.floor(baseIncome * incomeMultiplier);
+            document.getElementById('incomeValue').textContent = `$${boostedIncome}/s`;
+            document.getElementById('unitsValue').textContent = playerPlot.userData.units.length;
+            
+            const totalValue = playerPlot.userData.units.reduce((sum, u) => sum + u.userData.price, 0);
+            document.getElementById('valueValue').textContent = `$${totalValue}`;
+            document.getElementById('multValue').textContent = `x${incomeMultiplier.toFixed(2)}`;
+        }
+
+        function addMessage(text, type = 'buy') {
+            const container = document.getElementById('messages');
+            const msg = document.createElement('div');
+            msg.className = `message ${type}`;
+            msg.textContent = text;
+            container.insertBefore(msg, container.firstChild);
+            
+            // Limit messages
+            while (container.children.length > 8) {
+                container.removeChild(container.lastChild);
+            }
+            
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                if (msg.parentNode) {
+                    msg.style.opacity = '0';
+                    setTimeout(() => msg.remove(), 300);
+                }
+            }, 5000);
+        }
+
+        function onResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // Make selectWeapon available globally for onclick
+        window.selectWeapon = selectWeapon;
+        
+        // Start!
+        init();
+    </script>
+</body>
+</html>
